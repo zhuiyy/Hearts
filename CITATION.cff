@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use Hearts in your research, please cite this software."
+title: "Hearts"
+type: software
+authors:
+  - family-names: "Zhuiy"
+repository-code: "https://github.com/zhuiyy/Hearts"
+license: MIT

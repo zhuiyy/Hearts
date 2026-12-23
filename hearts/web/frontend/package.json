@@ -1,0 +1,9 @@
+{
+  "name": "hearts-arena-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Optional offline GSAP runtime for Hearts Arena animations",
+  "dependencies": {
+    "gsap": "^3.13.0"
+  }
+}

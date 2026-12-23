@@ -1,0 +1,309 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2440" height="1500" viewBox="0 0 2440 1500" role="img" aria-labelledby="title desc">
+  <title id="title">Hearts Infrastructure Map</title>
+  <desc id="desc">Hearts 项目架构地图，包含 Evaluation、Core、Player、Strategies、RuleSet、Game 和 Deal 状态、独立 Pass 和 Play、完整历史、PrivateObservation 以及出牌前后的两次规则校验。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#303030"/></marker>
+    <style>
+      text { fill: #202020; font-family: 'Microsoft YaHei UI','Microsoft YaHei','Arial',sans-serif; }
+      .title { font: 700 36px 'Microsoft YaHei UI','Arial',sans-serif; }
+      .section { font: 700 24px 'Consolas','Microsoft YaHei UI',monospace; }
+      .head { font: 700 22px 'Consolas','Microsoft YaHei UI',monospace; }
+      .field { font: 19px 'Consolas','Microsoft YaHei UI','Microsoft YaHei',monospace; }
+      .edge-text { font: 17px 'Microsoft YaHei UI','Arial',sans-serif; }
+      .boundary { fill: none; stroke: #a0a0a0; stroke-width: 1.5; }
+      .box { fill: #fff; stroke: #303030; stroke-width: 1.8; }
+      .separator { stroke: #c4c4c4; stroke-width: 1; }
+      .edge { fill: none; stroke: #303030; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+      .rule-edge { fill: none; stroke: #303030; stroke-width: 2.3; stroke-dasharray: 6 5; stroke-linejoin: round; marker-end: url(#arrow); }
+      .association { fill: none; stroke: #707070; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      .halo { fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="2440" height="1500" fill="#fff"/>
+  <text x="40" y="52" class="title">Hearts / Infrastructure</text>
+  <rect x="40" y="82" width="2360" height="177" class="boundary"/>
+  <text x="60" y="113" class="section">evaluation/</text>
+  <rect x="40" y="291" width="1350" height="1170" class="boundary"/>
+  <text x="60" y="322" class="section">core/</text>
+  <rect x="1410" y="291" width="500" height="1170" class="boundary"/>
+  <text x="1430" y="322" class="section">Player / Observation</text>
+  <rect x="1930" y="291" width="470" height="1170" class="boundary"/>
+  <text x="1950" y="322" class="section">strategies/&lt;strategy&gt;/</text>
+  <path d="M530 184 H590" class="edge"/>
+  <path d="M1090 184 H1680" class="edge"/>
+  <text x="1385" y="172" text-anchor="middle" class="edge-text">GameResult / DealResult</text>
+  <path d="M720 237 V272 H240 V350" class="edge"/>
+  <path d="M850 237 V280 H625 V350" class="edge"/>
+  <path d="M1025 237 V271 H1840 V350" class="edge"/>
+  <path d="M410 393 H460" class="edge"/>
+  <path d="M460 428 H410" class="edge"/>
+  <path d="M240 458 V495" class="edge"/>
+  <path d="M625 458 V495" class="edge"/>
+  <path d="M360 762 H390" class="edge"/>
+  <path d="M660 762 H690" class="edge"/>
+  <path d="M980 762 H1010" class="edge"/>
+  <path d="M240 885 V848 H750 V825" class="edge"/>
+  <path d="M1080 885 V862 H925 V825" class="edge"/>
+  <path d="M850 950 H800" class="edge"/>
+  <path d="M630 1023 V1044 H240 V1070" class="edge"/>
+  <path d="M410 1130 H460" class="edge"/>
+  <path d="M800 1130 H850" class="edge"/>
+  <path d="M380 1326 H420" class="edge"/>
+  <path d="M840 1326 H880" class="edge"/>
+  <path d="M70 575 H55 V1326 H70" class="association"/>
+  <path d="M1350 495 H1398 V540 H1440" class="rule-edge"/>
+  <text x="1397" y="485" text-anchor="middle" class="edge-text">①</text>
+  <path d="M1280 645 H1374 V943 H1350" class="rule-edge"/>
+  <text x="1372" y="871" text-anchor="middle" class="edge-text">②</text>
+  <path d="M1350 1326 H1400 V716 H1440" class="edge"/>
+  <path d="M1660 462 V490" class="edge"/>
+  <path d="M1880 540 H1894 V930 H1880" class="edge"/>
+  <path d="M1660 805 V870" class="edge"/>
+  <path d="M1880 975 H1960" class="edge"/>
+  <path d="M2165 462 V490" class="edge"/>
+  <path d="M2165 612 V640" class="association"/>
+  <path d="M2370 550 H2385 V955 H2370" class="edge"/>
+  <path d="M1880 405 H1920 V550 H1960" class="association"/>
+  <path d="M2165 1040 V1155 H1880" class="edge"/>
+  <path d="M1440 1155 H1384 V982 H1350" class="halo"/>
+  <path d="M1440 1155 H1384 V982 H1350" class="edge"/>
+  <g>
+    <rect x="70" y="126" width="460" height="111" class="box"/>
+    <text x="85" y="154" class="head">EvaluationConfig</text>
+    <path d="M70 166 H530" class="separator"/>
+    <text x="85" y="191" class="field">mode · runs · RuleSet</text>
+    <text x="85" y="216" class="field">strategies ×4 · seeds · seats</text>
+  </g>
+  <g>
+    <rect x="590" y="126" width="500" height="111" class="box"/>
+    <text x="605" y="154" class="head">Evaluation</text>
+    <path d="M590 166 H1090" class="separator"/>
+    <text x="605" y="191" class="field">Fixed Deals / First-to-100</text>
+    <text x="605" y="216" class="field">seat rotation · Player ×4</text>
+  </g>
+  <g>
+    <rect x="1680" y="126" width="690" height="111" class="box"/>
+    <text x="1695" y="154" class="head">EvaluationResult</text>
+    <path d="M1680 166 H2370" class="separator"/>
+    <text x="1695" y="191" class="field">win rate · ranks · mean penalty · Game length</text>
+    <text x="1695" y="216" class="field">config · seeds · seats · optional history export</text>
+  </g>
+  <g>
+    <rect x="70" y="350" width="340" height="108" class="box"/>
+    <text x="85" y="378" class="head">Game</text>
+    <path d="M70 390 H410" class="separator"/>
+    <text x="85" y="415" class="field">Game Seed → Deal Seed</text>
+    <text x="85" y="440" class="field">repeat → score_limit (100)</text>
+  </g>
+  <g>
+    <rect x="460" y="350" width="340" height="108" class="box"/>
+    <text x="475" y="378" class="head">Deal</text>
+    <path d="M460 390 H800" class="separator"/>
+    <text x="475" y="415" class="field">Deck → [Pass] → Play</text>
+    <text x="475" y="440" class="field">13 Tricks → settle</text>
+  </g>
+  <g>
+    <rect x="850" y="350" width="500" height="295" class="box"/>
+    <text x="865" y="378" class="head">RuleSet  /  rules.py</text>
+    <path d="M850 390 H1350" class="separator"/>
+    <text x="865" y="415" class="field">JSON → RuleSet</text>
+    <text x="865" y="440" class="field">passing · play</text>
+    <text x="865" y="465" class="field">scoring · game</text>
+    <text x="865" y="490" class="field">get_legal_cards(hand, context)</text>
+    <text x="865" y="515" class="field">get_trick_winner(trick)</text>
+    <text x="865" y="540" class="field">calculate_scores(tricks, choice=None)</text>
+  </g>
+  <g>
+    <rect x="70" y="495" width="340" height="160" class="box"/>
+    <text x="85" y="523" class="head">GameState</text>
+    <path d="M70 535 H410" class="separator"/>
+    <text x="85" y="560" class="field">ruleset · seed</text>
+    <text x="85" y="585" class="field">players: PlayerState ×4</text>
+    <text x="85" y="610" class="field">current_deal · deal_results</text>
+    <text x="85" y="635" class="field">result: GameResult</text>
+  </g>
+  <g>
+    <rect x="460" y="495" width="340" height="160" class="box"/>
+    <text x="475" y="523" class="head">DealState</text>
+    <path d="M460 535 H800" class="separator"/>
+    <text x="475" y="560" class="field">deal_number · seed · phase</text>
+    <text x="475" y="585" class="field">players: PlayerState ×4</text>
+    <text x="475" y="610" class="field">passing · tricks</text>
+    <text x="475" y="635" class="field">result: DealResult</text>
+  </g>
+  <g>
+    <rect x="70" y="700" width="290" height="125" class="box"/>
+    <text x="85" y="728" class="head">Deck</text>
+    <path d="M70 740 H360" class="separator"/>
+    <text x="85" y="765" class="field">cards: list[Card]</text>
+    <text x="85" y="790" class="field">standard() · shuffle(rng)</text>
+    <text x="85" y="815" class="field">draw()</text>
+  </g>
+  <g>
+    <rect x="390" y="700" width="270" height="125" class="box"/>
+    <text x="405" y="728" class="head">Card</text>
+    <path d="M390 740 H660" class="separator"/>
+    <text x="405" y="765" class="field">suit: Suit</text>
+    <text x="405" y="790" class="field">rank: int (2–14)</text>
+    <text x="405" y="815" class="field">frozen Dataclass</text>
+  </g>
+  <g>
+    <rect x="690" y="700" width="290" height="125" class="box"/>
+    <text x="705" y="728" class="head">Hand</text>
+    <path d="M690 740 H980" class="separator"/>
+    <text x="705" y="765" class="field">cards: list[Card]</text>
+    <text x="705" y="790" class="field">add() · remove()</text>
+    <text x="705" y="815" class="field">has_suit()</text>
+  </g>
+  <g>
+    <rect x="1010" y="700" width="340" height="125" class="box"/>
+    <text x="1025" y="728" class="head">PlayerState</text>
+    <path d="M1010 740 H1350" class="separator"/>
+    <text x="1025" y="765" class="field">seat · score</text>
+    <text x="1025" y="790" class="field">hand: Hand</text>
+    <text x="1025" y="815" class="field">shared by Game / Deal</text>
+  </g>
+  <g>
+    <rect x="70" y="885" width="340" height="138" class="box"/>
+    <text x="85" y="913" class="head">Pass</text>
+    <path d="M70 925 H410" class="separator"/>
+    <text x="85" y="950" class="field">4 × pass selections</text>
+    <text x="85" y="975" class="field">RuleSet.validate → exchange</text>
+    <text x="85" y="1000" class="field">PassRecord</text>
+  </g>
+  <g>
+    <rect x="460" y="885" width="340" height="138" class="box"/>
+    <text x="475" y="913" class="head">Trick</text>
+    <path d="M460 925 H800" class="separator"/>
+    <text x="475" y="950" class="field">leader · winner</text>
+    <text x="475" y="975" class="field">plays: list[CardPlay]</text>
+    <text x="475" y="1000" class="field">CardPlay(seat, Card)</text>
+  </g>
+  <g>
+    <rect x="850" y="885" width="500" height="138" class="box"/>
+    <text x="865" y="913" class="head">Play</text>
+    <path d="M850 925 H1350" class="separator"/>
+    <text x="865" y="950" class="field">② RuleSet.get_legal_cards()</text>
+    <text x="865" y="975" class="field">valid → Hand.remove + Trick.record</text>
+    <text x="865" y="1000" class="field">invalid → error (state unchanged)</text>
+  </g>
+  <g>
+    <rect x="70" y="1070" width="340" height="120" class="box"/>
+    <text x="85" y="1098" class="head">Settlement</text>
+    <path d="M70 1110 H410" class="separator"/>
+    <text x="85" y="1135" class="field">RuleSet.calculate_scores()</text>
+    <text x="85" y="1160" class="field">choice? (RuleSet)</text>
+    <text x="85" y="1185" class="field">13 Tricks</text>
+  </g>
+  <g>
+    <rect x="460" y="1070" width="340" height="120" class="box"/>
+    <text x="475" y="1098" class="head">DealResult</text>
+    <path d="M460 1110 H800" class="separator"/>
+    <text x="475" y="1135" class="field">score_deltas ×4</text>
+    <text x="475" y="1160" class="field">settlement_choice?</text>
+  </g>
+  <g>
+    <rect x="850" y="1070" width="500" height="120" class="box"/>
+    <text x="865" y="1098" class="head">GameResult</text>
+    <path d="M850 1110 H1350" class="separator"/>
+    <text x="865" y="1135" class="field">final_scores · ranks</text>
+    <text x="865" y="1160" class="field">winner_seats · deal_count</text>
+    <text x="865" y="1185" class="field">shared first place</text>
+  </g>
+  <g>
+    <rect x="70" y="1240" width="310" height="180" class="box"/>
+    <text x="85" y="1268" class="head">GameHistory</text>
+    <path d="M70 1280 H380" class="separator"/>
+    <text x="85" y="1305" class="field">DealHistory[]</text>
+    <text x="85" y="1330" class="field">completed Deals</text>
+  </g>
+  <g>
+    <rect x="420" y="1240" width="420" height="180" class="box"/>
+    <text x="435" y="1268" class="head">DealHistory</text>
+    <path d="M420 1280 H840" class="separator"/>
+    <text x="435" y="1305" class="field">PublicDealHistory</text>
+    <text x="435" y="1330" class="field">internal: Deal Seed</text>
+    <text x="435" y="1355" class="field">all PassRecord</text>
+    <text x="435" y="1380" class="field">PassRecord(sender, receiver, cards)</text>
+  </g>
+  <g>
+    <rect x="880" y="1240" width="470" height="180" class="box"/>
+    <text x="895" y="1268" class="head">PublicDealHistory</text>
+    <path d="M880 1280 H1350" class="separator"/>
+    <text x="895" y="1305" class="field">deal_number · pass_direction</text>
+    <text x="895" y="1330" class="field">DealResult · TrickRecord[]</text>
+    <text x="895" y="1355" class="field">TrickRecord(leader, plays, winner)</text>
+    <text x="895" y="1380" class="field">immutable records</text>
+  </g>
+  <g>
+    <rect x="1440" y="350" width="440" height="112" class="box"/>
+    <text x="1455" y="378" class="head">Player</text>
+    <path d="M1440 390 H1880" class="separator"/>
+    <text x="1455" y="415" class="field">own PlayerState + Strategy</text>
+    <text x="1455" y="440" class="field">get_observation()</text>
+  </g>
+  <g>
+    <rect x="1440" y="490" width="440" height="105" class="box"/>
+    <text x="1455" y="518" class="head">get_legal_cards()</text>
+    <path d="M1440 530 H1880" class="separator"/>
+    <text x="1455" y="555" class="field">① RuleSet.get_legal_cards()</text>
+    <text x="1455" y="580" class="field">own Hand + public state</text>
+  </g>
+  <g>
+    <rect x="1440" y="640" width="440" height="165" class="box"/>
+    <text x="1455" y="668" class="head">PublicState</text>
+    <path d="M1440 680 H1880" class="separator"/>
+    <text x="1455" y="705" class="field">scores ×4 · RuleSet</text>
+    <text x="1455" y="730" class="field">deal_number · current_trick · turn</text>
+    <text x="1455" y="755" class="field">pass_direction</text>
+    <text x="1455" y="780" class="field">full public GameHistory</text>
+  </g>
+  <g>
+    <rect x="1440" y="870" width="440" height="170" class="box"/>
+    <text x="1455" y="898" class="head">PrivateObservation</text>
+    <path d="M1440 910 H1880" class="separator"/>
+    <text x="1455" y="935" class="field">public: PublicState</text>
+    <text x="1455" y="960" class="field">seat · own Hand</text>
+    <text x="1455" y="985" class="field">own PassRecord[]</text>
+    <text x="1455" y="1010" class="field">legal_cards</text>
+  </g>
+  <g>
+    <rect x="1440" y="1080" width="440" height="155" class="box"/>
+    <text x="1455" y="1108" class="head">Submit actions</text>
+    <path d="M1440 1120 H1880" class="separator"/>
+    <text x="1455" y="1145" class="field">choose_pass → Pass</text>
+    <text x="1455" y="1170" class="field">choose_play → Play</text>
+    <text x="1455" y="1195" class="field">choose_settlement → Settlement</text>
+  </g>
+  <g>
+    <rect x="1960" y="350" width="410" height="112" class="box"/>
+    <text x="1975" y="378" class="head">API.py</text>
+    <path d="M1960 390 H2370" class="separator"/>
+    <text x="1975" y="415" class="field">create_strategy(...)</text>
+    <text x="1975" y="440" class="field">one Strategy instance</text>
+  </g>
+  <g>
+    <rect x="1960" y="490" width="410" height="122" class="box"/>
+    <text x="1975" y="518" class="head">Strategy</text>
+    <path d="M1960 530 H2370" class="separator"/>
+    <text x="1975" y="555" class="field">one seat, one Game</text>
+    <text x="1975" y="580" class="field">strategy-specific parameters</text>
+  </g>
+  <g>
+    <rect x="1960" y="640" width="410" height="150" class="box"/>
+    <text x="1975" y="668" class="head">Internal (optional)</text>
+    <path d="M1960 680 H2370" class="separator"/>
+    <text x="1975" y="705" class="field">Encoder</text>
+    <text x="1975" y="730" class="field">StrategyMemory</text>
+    <text x="1975" y="755" class="field">RNG</text>
+  </g>
+  <g>
+    <rect x="1960" y="870" width="410" height="170" class="box"/>
+    <text x="1975" y="898" class="head">Decision API</text>
+    <path d="M1960 910 H2370" class="separator"/>
+    <text x="1975" y="935" class="field">choose_pass → tuple[Card, ...]</text>
+    <text x="1975" y="960" class="field">choose_play → Card</text>
+    <text x="1975" y="985" class="field">choose_settlement</text>
+    <text x="1975" y="1010" class="field">  → SettlementChoice</text>
+  </g>
+</svg>

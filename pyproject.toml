@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hearts-research"
+version = "0.1.0"
+description = "A reproducible Hearts game and strategy research environment"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+research = ["numpy>=1.26"]
+
+[tool.setuptools.packages.find]
+include = ["hearts*"]
+
+[tool.setuptools.package-data]
+"hearts.core" = ["rulesets/*.json"]
+"hearts.web" = ["frontend/*.html", "frontend/*.css", "frontend/*.js", "frontend/package.json"]

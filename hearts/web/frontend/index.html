@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hearts — Arena</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/vendor/gsap.min.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="Hearts Arena 首页"><span class="brand-heart">♥</span><span>Hearts<span class="brand-sub">Arena</span></span></a>
+    <nav aria-label="模式"><button class="nav active" data-tab="human">人机对战</button><button class="nav" data-tab="ai">AI 观战</button><button class="nav" data-tab="replay">对局复盘</button></nav>
+    <div class="local"><span class="connection-dot"></span> 本地实验室</div>
+  </header>
+  <main class="workspace">
+    <div class="page-head"><div><h1 id="page-title">人机对战</h1><p id="page-sub">选择对手，使用真实策略进行一场红心大战。</p></div><button id="new-match" class="secondary" hidden>新建对局</button></div>
+    <div class="layout">
+      <section class="table-section" aria-label="牌桌">
+        <div class="table-toolbar"><div class="round-info"><span id="round-label">等待开局</span><span class="toolbar-divider"></span><span id="phase-label">标准规则</span></div><div class="view-control"><label for="perspective">视角</label><select id="perspective" disabled><option value="human">我的视角</option></select></div></div>
+        <div id="board" class="board idle">
+          <div class="table-outline"></div>
+          <div id="seat-north" class="seat north"></div><div id="seat-west" class="seat west"></div><div id="seat-east" class="seat east"></div><div id="seat-south" class="seat south"></div>
+          <div class="center"><div id="center-label" class="center-label">HEARTS</div><div id="trick" class="trick"><div class="empty-table"><span class="table-heart">♥</span><strong>牌桌已就绪</strong><span>在右侧选择策略并开始</span></div></div><div id="center-caption" class="center-caption"></div></div>
+          <div class="action-bar" id="action-bar"><span>尚未发牌</span></div>
+        </div>
+        <div class="playback"><div class="play-buttons"><button id="prev" class="icon-button" title="上一帧" aria-label="上一帧" disabled>‹</button><button id="pause" class="secondary compact" disabled>暂停</button><button id="next" class="icon-button" title="下一帧" aria-label="下一帧" disabled>›</button><button id="skip" class="secondary compact" disabled>跳至最新</button></div><input type="range" id="timeline" min="0" max="0" value="0" aria-label="复盘进度" disabled><span class="frame-count" id="frame-count">0 / 0</span><label class="speed-label" for="speed">速度</label><select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="0">无动画</option></select></div>
+        <p class="inline-note" id="table-note">手牌按花色排列；轮到你时，合法牌会自动高亮。</p>
+      </section>
+      <aside class="sidebar">
+        <section id="setup" class="panel setup">
+          <h2>对局设置</h2>
+          <form id="match-form">
+            <label for="mode">赛制</label><select id="mode"><option value="single">单局</option><option value="fixed_deals">固定局数</option><option value="first_to_100">First-to-100</option></select>
+            <div id="count-wrap" hidden><label for="count">数量</label><input id="count" type="number" min="1" max="100" value="4"></div>
+            <p id="mode-hint" class="small-note">一局，共 13 墩；分数越低越好。</p>
+            <div class="field-heading">策略配置</div><div id="strategy-fields" class="strategy-fields"></div>
+            <details class="seed-details"><summary>随机种子</summary><label for="seed">Seed（留空自动生成）</label><input id="seed" type="number" min="0" max="9007199254740991" placeholder="随机"></details>
+            <button class="primary wide" id="start" type="submit" disabled>开始对局 <span aria-hidden="true">→</span></button>
+            <div id="setup-error" class="error" role="alert"></div>
+          </form>
+        </section>
+        <section id="replay-panel" class="panel" hidden><h2>已保存对局</h2><p class="small-note">选择一条记录，逐帧查看真实牌局。</p><div id="replay-list" class="replay-list"></div></section>
+        <section id="score-panel" class="panel score-panel"><div class="panel-heading"><h2>计分板</h2><span id="score-caption">本局 / 总分</span></div><div id="score-table" class="scores"><p class="small-note">开始后显示各座位的分数。</p></div><div id="result-note" class="result-note" hidden></div></section>
+        <section class="panel history-panel"><div class="panel-heading"><h2>出牌记录</h2><span id="history-count">0 / 13 墩</span></div><div id="pass-record" hidden></div><div class="history" id="history"><p class="small-note">每墩的出牌及赢家会记录在这里。</p></div></section>
+        <section id="evaluation-panel" class="panel" hidden><h2>Evaluation 结果</h2><div id="evaluation-table"></div><button id="open-replay" class="secondary wide" hidden>查看完整复盘</button></section>
+      </aside>
+    </div>
+    <div id="notice" class="notice" role="status" hidden></div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+    "name": "standard",
+    "passing": {
+        "pass_count": 3,
+        "pass_cycle": ["left", "right", "across", "hold"]
+    },
+    "play": {
+        "opening_lead": "two_of_clubs",
+        "allow_first_trick_hearts": false,
+        "allow_first_trick_queen_spades": false,
+        "require_hearts_broken": true,
+        "queen_spades_breaks_hearts": false,
+        "allow_queen_spades_before_break": true
+    },
+    "scoring": {
+        "hearts_points": 1,
+        "queen_spades_points": 13,
+        "jack_diamonds_points": 0,
+        "shoot_moon_mode": "player_choice"
+    },
+    "game": {
+        "score_limit": 100,
+        "tie_policy": "shared_win"
+    }
+}

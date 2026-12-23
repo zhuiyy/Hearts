@@ -1,0 +1,21 @@
+/AGENTS.md
+/temp/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+# Only the two frozen, derived risk tables are needed to run Rubis V1.
+/hearts/strategies/rubis_v1/results/*
+!/hearts/strategies/rubis_v1/results/e01_seed42/
+/hearts/strategies/rubis_v1/results/e01_seed42/*
+!/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/
+/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/*
+!/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/passing_hand_risk.npz
+!/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/playing_hand_risk.npz
+/hearts/strategies/rubis_v2/results/
+/.local-skills/
+/.taste-skill/
+/hearts/web/results/
+/hearts/web/frontend/node_modules/
