@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "interface": {
+    "type": "python",
+    "observation": "hearts.core.observation.PrivateObservation",
+    "methods": {
+      "pass": "choose_pass",
+      "play": "choose_play",
+      "settlement": "choose_settlement"
+    }
+  },
+  "strategies": [
+    {
+      "id": "rubis_v1_5",
+      "name": "Rubis V1.5",
+      "description": "用自博弈风险表和本墩模拟估计罚分，优先避分。",
+      "module": "hearts.strategies.rubis_v1_5.API",
+      "factory": "create_strategy"
+    },
+    {
+      "id": "rubis_v1_6",
+      "name": "Rubis V1.6",
+      "description": "在 V1.5 的基础上，当一家对手收走黑桃 Q 且仍是唯一得分者时，尝试接红桃阻止射月。",
+      "module": "hearts.strategies.rubis_v1_6.API",
+      "factory": "create_strategy"
+    }
+  ]
+}

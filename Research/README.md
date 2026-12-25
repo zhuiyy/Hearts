@@ -12,6 +12,10 @@
 | [Notes](Notes/README.md) | 理论推导、论文阅读和学习笔记 | [相关研究与 Hearts 的联系（E04 第 1 节）](../hearts/strategies/rubis_v2/E04.md) |
 | [Discussions](Discussions/) | 方案取舍、技术决策及其变化 | [Win7 的实现与对阵研究](Questions/win7-vs-rubis-v1.md) · [研究记录与模块文档如何分工](Discussions/2026-12-25-research-records.md) |
 
+## 外部游戏接入
+
+2026-12-25 · [对外策略清单与首批选择](Discussions/2026-12-25-game-integration.md) · [接入说明](../integration/README.md) · [机器可读清单](../integration/strategies.json)
+
 ## 防射月研究
 
 2026-12-25 · [Win7 为什么射月，Rubis 该什么时候拦？](Experiments/2026-12-25-win7-moon.md) · [30 局原局与改牌对照](Experiments/win7-moon-cases.md) · [V1.6 防守草案](../hearts/strategies/rubis_v1_6/Design.md)

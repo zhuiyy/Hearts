@@ -24,6 +24,8 @@ python -m unittest discover -s tests
 
 See the [web guide](hearts/web/README.md), [Rubis V1](hearts/strategies/rubis_v1/V1.md), and [CLI guide (Chinese)](docs/Usage.zh-CN.md).
 
+For external games, use the [integration guide](integration/README.md) and [published strategy manifest](integration/strategies.json) to load the opponents available to players.
+
 The [research archive (Chinese)](Research/README.md) collects design decisions, open questions, experiments, and reading notes.
 
 ## Contributing
