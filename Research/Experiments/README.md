@@ -12,7 +12,7 @@
 | E04 | 研究初始策略池的相互作用与策略分布演化 | [经验博弈与演化](../../hearts/strategies/rubis_v2/E04.md) |
 | E05 | [Win7 与 Rubis V1 的同桌强弱](../Questions/win7-vs-rubis-v1.md)，比较四种布局并分离换牌和出牌的影响 | [对局统计、风险预测与单步复盘](../../hearts/strategies/rubis_v2/E05.md) |
 | E05 同牌扩展 | [V1.5 与 Win7 的避分和射月](2026-12-25-win7-moon.md)，复核 30 次射月和干预代价 | [V1.5 对战](../../hearts/strategies/rubis_v1_5/win7_report.md) · [牌谱](win7-moon-cases.md) · [V1.6 草案](../../hearts/strategies/rubis_v1_6/Design.md) |
-| V1.6 同牌对战 | [只在猪落定后奖励恰好一分](2026-12-25-rubis-v16.md)，与 Win7、V1.5 和 Random 各赛 64 场 | [策略实现](../../hearts/strategies/rubis_v1_6/README.md) · [对战报告](../../hearts/strategies/rubis_v1_6/Matches.md) |
+| V1.6 同牌对战 | [从恰好一分到至少一张红桃](2026-12-25-rubis-v16.md)，两轮各与 Win7、V1.5 和 Random 打 64 场，比较分差和射月 | [策略实现](../../hearts/strategies/rubis_v1_6/README.md) · [对战报告](../../hearts/strategies/rubis_v1_6/Matches.md) |
 
 ## 新实验要留下什么
 

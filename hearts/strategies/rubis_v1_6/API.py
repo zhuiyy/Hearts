@@ -1,4 +1,4 @@
-"""Rubis V1.5 plus a conditional preference for taking exactly one heart."""
+"""Rubis V1.5 plus a conditional preference for taking at least one heart."""
 
 from dataclasses import dataclass
 from random import Random
@@ -13,6 +13,8 @@ from ..rubis_v1.playing import PlayScore, TrickRisk
 from ..rubis_v1.sampling import sample_allocations
 from ..rubis_v1_5.API import RubisV15
 from ..rubis_v1_5.playing import PlayingV15, finish_trick, world
+
+DEFENCE_BONUS = 4
 
 
 def lone_collector(obs: PrivateObservation) -> int | None:
@@ -38,23 +40,23 @@ def lone_collector(obs: PrivateObservation) -> int | None:
 
 @dataclass(frozen=True, slots=True)
 class DefenceScore(PlayScore):
-    one_heart_probability: float
+    any_heart_probability: float
 
     @property
     def loss(self) -> float:
-        return self.current_risk + self.remaining_risk - 2 * self.one_heart_probability
+        return self.current_risk + self.remaining_risk - DEFENCE_BONUS * self.any_heart_probability
 
 
 def defended_risks(obs, card, worlds):
     """Estimate the win/heart joint event in the same samples as the V1.5 risks."""
     totals = np.zeros((4, 3))
-    one = 0
+    hits = 0
     for scenario in worlds:
         winner, hearts, pig = finish_trick(obs, card, scenario)
         totals[winner] += (1, hearts, pig)
-        one += int(winner == obs.seat and hearts == 1)
+        hits += int(winner == obs.seat and hearts > 0)
     risks = tuple(TrickRisk(*map(float, row)) for row in totals / len(worlds))
-    return risks, one / len(worlds)
+    return risks, hits / len(worlds)
 
 
 class PlayingV16(PlayingV15):
@@ -74,11 +76,11 @@ class PlayingV16(PlayingV15):
                   [world(observation, row, rng) for row in owners[:self.rollouts]])
         scores = []
         for card in sorted(observation.legal_cards, key=CARD_INDEX.__getitem__):
-            risks, one = defended_risks(observation, card, worlds)
+            risks, probability = defended_risks(observation, card, worlds)
             remaining = owners.copy()
             remaining[:, CARD_INDEX[card]] = -1
             h, q = self.risk.estimate(remaining, seat)
-            scores.append(DefenceScore(card, risks, seat, float(h.mean()), float(q.mean()), one))
+            scores.append(DefenceScore(card, risks, seat, float(h.mean()), float(q.mean()), probability))
         return tuple(sorted(scores, key=lambda score: score.loss))
 
 

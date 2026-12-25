@@ -17,9 +17,9 @@ from ..random.API import RandomStrategy
 from ..rubis_v1.memory import CARDS
 from ..rubis_v2 import e05, e05_analysis
 from ..win7.API import Win7Strategy
-from .API import lone_collector
-from .tournament import (FIXED, HERE, OPPONENTS, ROOT, RULES, SEED, config, deck_seed,
-                         path_for, previous_rows, read)
+from .API import DEFENCE_BONUS, lone_collector
+from .tournament import (BASELINE, FIXED, HERE, OPPONENTS, ROOT, RULES, SEED,
+                         baseline_available, config, deck_seed, path_for, previous_rows, read)
 
 HAND = ("raw", "score", "hearts", "queen", "moon")
 GAME = ("win", "rank", "final")
@@ -181,6 +181,55 @@ def summary(h, g, old):
     return out
 
 
+def compare_defence(root, opponent, blocks, output):
+    """Compare both V1.6 policies on the same fixed decks, distinct from the V1.5 control."""
+    counts = Counter()
+    cases = []
+    fields = ("raw", "score", "opponent_score", "gap", "opponent_moon_per_table")
+    # Collapse repeated layouts and rotations before estimating paired uncertainty.
+    deltas = np.zeros((blocks, FIXED, len(fields)))
+    for b in range(1, blocks+1):
+        for n in range(1, FIXED+1):
+            for layout in e05.LAYOUTS:
+                for rot in range(4):
+                    key = (opponent, b, n, layout, rot)
+                    before, after = (read(path_for(folder, *key)) for folder in (BASELINE, root))
+                    if any(before[k] != after[k] for k in ("seed", "passes", "number")):
+                        raise ValueError(f"unpaired defence comparison: {key}")
+                    order = e05.seats(layout, rot)
+                    old, new = (order[r["moon"]] if r["moon"] is not None else "-" for r in (before, after))
+                    for side in "RW":
+                        counts[f"old_{side}"] += old == side
+                        counts[f"kept_{side}"] += old == new == side
+                        counts[f"lost_{side}"] += old == side and new != side
+                        counts[f"added_{side}"] += old != side and new == side
+                    diff = metrics(after, order)-metrics(before, order)
+                    deltas[b-1, n-1] += (diff[0, 0], diff[0, 1], diff[1, 1], diff[1, 1]-diff[0, 1],
+                                          int(new == "W")-int(old == "W"))
+                    fork = ("", "", "", "")
+                    for t, (left, right) in enumerate(zip(before["tricks"], after["tricks"], strict=True), 1):
+                        if left == right:
+                            continue
+                        j = next(j for j in range(1, 5) if left[j] != right[j])
+                        seat = (left[0]+j-1) % 4
+                        if order[seat] != "R" or not any(e[:2] == [seat, t] for e in after["defence"]):
+                            raise ValueError(f"unexpected first divergence: {key}")
+                        fork = (t, seat, left[j], right[j])
+                        counts["different_deals"] += 1
+                        break
+                    if old != "-" or new != "-":
+                        cases.append((*key, order, old, new, before["moon"], after["moon"], *fork))
+    with (output / f"{opponent}_moons.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(("opponent block deal layout rotation seats old_side new_side old_shooter "
+                         "new_shooter first_trick first_seat old_card new_card").split())
+        writer.writerows(cases)
+    paired = deltas.reshape(-1, len(fields)) / (len(e05.LAYOUTS)*4)
+    strata = np.arange(len(paired)) % 4
+    return dict(totals=counts, change={k: e05_analysis.estimate(x, strata)
+                                      for k, x in zip(fields, paired.T, strict=True)})
+
+
 def run(root, blocks, opponents, output):
     if json.loads((root / "config.json").read_text(encoding="utf-8")) != json.loads(json.dumps(config())):
         raise ValueError("policy snapshot or environment changed")
@@ -190,12 +239,17 @@ def run(root, blocks, opponents, output):
     for opp in opponents:
         h, g, old, count, games, forks = collect(root, opp, blocks)
         report = dict(seed=SEED, blocks=blocks, fixed=FIXED, opponent=opp,
+                      defence={"event": "own_hearts >= 1", "bonus": DEFENCE_BONUS},
                       totals=count, layouts=summary(h, g, old))
+        if baseline_available() and all(path_for(BASELINE, opp, b, n, layout, r).exists()
+                                        for b in range(1, blocks+1) for n in range(1, FIXED+1)
+                                        for layout in e05.LAYOUTS for r in range(4)):
+            report["vs_exact_one_2"] = compare_defence(root, opp, blocks, output)
         if forks:
             report["changed_action_rates"] = {
                 "original_estimate": float(np.mean([r[-3] for r in forks])),
                 "chosen_estimate": float(np.mean([r[-2] for r in forks])),
-                "chosen_observed": count["one_heart"]/len(forks),
+                "chosen_observed": (count["one_heart"]+count["multiple"])/len(forks),
             }
         (output / f"{opp}.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
         for name, header, rows in (
@@ -212,7 +266,7 @@ def run(root, blocks, opponents, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=ROOT)
-    parser.add_argument("--output", type=Path, default=HERE / "data")
+    parser.add_argument("--output", type=Path, default=HERE / "data" / "any_heart_4")
     parser.add_argument("--blocks", type=int, default=4)
     parser.add_argument("--opponents", nargs="+", choices=OPPONENTS, default=list(OPPONENTS))
     args = parser.parse_args()

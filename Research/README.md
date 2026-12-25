@@ -16,7 +16,7 @@
 
 2026-12-25 · [Win7 为什么射月，Rubis 该什么时候拦？](Experiments/2026-12-25-win7-moon.md) · [30 局原局与改牌对照](Experiments/win7-moon-cases.md) · [V1.6 防守草案](../hearts/strategies/rubis_v1_6/Design.md)
 
-2026-12-25 · [V1.6 的简化规则与决策过程](Experiments/2026-12-25-rubis-v16.md) · [三组对战](../hearts/strategies/rubis_v1_6/Matches.md) · [策略与用法](../hearts/strategies/rubis_v1_6/README.md)
+2026-12-25 · [V1.6 防射月规则的两次选择](Experiments/2026-12-25-rubis-v16.md) · [三组同牌分数和防守对比](../hearts/strategies/rubis_v1_6/Matches.md) · [策略与用法](../hearts/strategies/rubis_v1_6/README.md)
 
 ## 如何续写
 

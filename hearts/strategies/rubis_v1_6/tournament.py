@@ -22,10 +22,11 @@ from ..rubis_v1_5.API import RubisV15
 from ..rubis_v1_5.playing import world
 from ..rubis_v2 import e05
 from ..win7.API import Win7Strategy
-from .API import RubisV16, DefenceScore, lone_collector
+from .API import DEFENCE_BONUS, RubisV16, DefenceScore, lone_collector
 
 HERE = Path(__file__).parent
-ROOT = HERE / "results" / "panel"
+BASELINE = HERE / "results" / "panel"
+ROOT = HERE / "results" / "any_heart_4"
 SEED, FIXED, PARAMS = previous.SEED, previous.FIXED, previous.PARAMETERS
 OPPONENTS = ("win7", "v15", "random")
 RULES = RuleSet.standard()
@@ -33,10 +34,25 @@ RULES = RuleSet.standard()
 
 def config():
     cfg = previous.configuration()
-    cfg.update(strategy="rubis_v1_6", opponents=OPPONENTS)
+    cfg.update(strategy="rubis_v1_6", opponents=OPPONENTS,
+               defence={"event": "own_hearts >= 1", "bonus": DEFENCE_BONUS})
     for p in (Path(__file__), HERE / "API.py", HERE.parent / "random/API.py"):
         cfg["sha256"][p.relative_to(HERE.parents[1]).as_posix()] = sha256(p.read_bytes()).hexdigest()
     return cfg
+
+
+def baseline_available():
+    """Accept only the original exact-one panel from f65badf with identical dependencies."""
+    marker = BASELINE / "config.json"
+    if not marker.exists():
+        return False
+    expected = config()
+    del expected["defence"]
+    expected["sha256"].update({
+        "strategies/rubis_v1_6/API.py": "a33e4f3b418bc4db70e7b1bdc946febd878c7c0cbbb25550c02a6eea1de52fd8",
+        "strategies/rubis_v1_6/tournament.py": "ab63e75f13391eed3be933f63bd610d579fe203eae99f73befd64c321c6894e9",
+    })
+    return json.loads(marker.read_text(encoding="utf-8")) == json.loads(json.dumps(expected))
 
 
 def deck_seed(block, n):
@@ -99,7 +115,7 @@ def score_action(agent, obs):
     if scores and isinstance(scores[0], DefenceScore):
         plain = min(scores, key=lambda s: (s.current_risk+s.remaining_risk, CARD_INDEX[s.card]))
         event = [obs.seat, len(obs.public.tricks), CARD_INDEX[plain.card], CARD_INDEX[card],
-                 plain.one_heart_probability, scores[0].one_heart_probability]
+                 plain.any_heart_probability, scores[0].any_heart_probability]
     return card, event
 
 
@@ -107,14 +123,20 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
     deal = make_deal(opponent, block, n, layout, rot, passes)
     events, prefix = [], ()
     expected = None
-    if archive and opponent == "win7":
+    row = None
+    if archive == "exact_one":
+        source = path_for(BASELINE, opponent, block, n, layout, rot)
+        if source.exists():
+            row = read(source)
+    elif archive and opponent == "win7":
         rows = previous_rows(block, layout, rot)
         if n <= len(rows):
             row = rows[n-1]
-            sent = [[CARD_INDEX[x] for x in p.cards] for p in deal.state.passing]
-            if (deal.state.seed, n, sent) != (row["seed"], row["number"], row["passes"]):
-                raise ValueError("V1.5 archived deal or pass mismatch")
-            expected = [x for tr in row["tricks"] for x in tr[1:5]]
+    if row is not None:
+        sent = [[CARD_INDEX[x] for x in p.cards] for p in deal.state.passing]
+        if (deal.state.seed, n, sent) != (row["seed"], row["number"], row["passes"]):
+            raise ValueError("archived deal or pass mismatch")
+        expected = [x for tr in row["tricks"] for x in tr[1:5]]
     for i in range(52):
         seat = deal.state.current_seat
         obs = deal.get_observation(seat)
@@ -124,7 +146,7 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
             card = policy.choose_play(obs)
         else:
             agent = policy.agent
-            active = lone_collector(obs) is not None
+            active = isinstance(agent, RubisV16) and lone_collector(obs) is not None
             if expected is not None and not active:
                 advance(agent, obs)
                 card = CARDS[expected[i]]
@@ -134,7 +156,7 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
                 # A shared cache is scoped to ONE deck and rotation, with all four
                 # seats using identical V1.5 passing. A matching history implies
                 # identical private inputs. On defence turns separate both policies.
-                key = (seat, prefix, agent._rng.getstate(), active and isinstance(agent, RubisV16))
+                key = (seat, prefix, agent._rng.getstate(), active)
                 if key not in memo:
                     card, event = score_action(agent, obs)
                     memo[key] = (card, event, agent._rng.getstate())
@@ -205,7 +227,9 @@ def pending(root, opponents, blocks, archive):
 def run(root, opponents, blocks, workers, archive=True):
     if min(workers, blocks) < 1:
         raise ValueError("positive workers and blocks required")
-    if archive and "win7" in opponents:
+    if archive and baseline_available():
+        archive = "exact_one"
+    elif archive and "win7" in opponents:
         meta = previous.ROOT / "config.json"
         archive = meta.exists() and json.loads(meta.read_text(encoding="utf-8")) == json.loads(
             json.dumps(previous.configuration()))
