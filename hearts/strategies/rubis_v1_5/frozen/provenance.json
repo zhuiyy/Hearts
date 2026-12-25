@@ -1,0 +1,56 @@
+{
+  "strategy": "4 x frozen Rubis V1",
+  "parameters": {
+    "samples": 256,
+    "incoming_samples": 128,
+    "allocations_per_incoming": 64
+  },
+  "seed": 42,
+  "deals": 10000,
+  "plays": 520000,
+  "observations": 3120000,
+  "min_samples": 128,
+  "sha256": {
+    "passing_hand_risk.npz": "d15744627d6c90d9349790a3fa1ddb37772c456411f34871d9a665f479cc379f",
+    "playing_hand_risk.npz": "8d05e5a4d2dbd67a32a0ed7c598ac5ddbadda4115510181484aeb66c633d596c"
+  },
+  "frozen_v1": {
+    "strategies/rubis_v1/__init__.py": "a41f371c2e34e700a4294dd79608b168c8027b11ee5c9e5dc69d5dd03b708a71",
+    "strategies/rubis_v1/API.py": "ef650ca1d6f33861ab20c49f7064ba40f93ab57653f902085e61bbd9cb9d64ac",
+    "strategies/rubis_v1/e01.py": "c6a7fa7f0b2c2e0f01dd95194ad54e08c70475d14c7bfe9a1d0958c717383bdc",
+    "strategies/rubis_v1/e01_multiplicity.py": "ca3a02f5a8c9ec563e7264101b01541836f44d48c548df21e395ddbd469a8186",
+    "strategies/rubis_v1/e01_query.py": "31d0d9e07d9d3e21c00b2c3739ae77d9f92c0509edad9a4996807fa23eeec23d",
+    "strategies/rubis_v1/e01_report.py": "f63e32d47dd166bb5d2ee9c6ac9ddf6b14fa1c8a4ad41b6f38dc3c82b454d963",
+    "strategies/rubis_v1/e01_stability.py": "059b600f04b432339352802c99afac7d99dba636994e71c71ae7dcf14ea264a3",
+    "strategies/rubis_v1/memory.py": "739ee1f97e0c5938ffb5bc5f0d6f73060812c222cec4ea466d8d36e6d243a72f",
+    "strategies/rubis_v1/passing.py": "c215e02aed31ccde03c9ee3cdb62e3cf80592099e910a59990755cda370f02c3",
+    "strategies/rubis_v1/passing_demo.py": "47f69512186c1fb4d7edfd0db92bdc359938082c86b397d4da758c7abfcfb090",
+    "strategies/rubis_v1/passing_risk.py": "2356a75f67a3bbe115ed71507728f582219a768ade59ee084bf834ab3282f4b7",
+    "strategies/rubis_v1/playing.py": "ea671e5a866a52af4fc66deb6609aaee86ee850a10ef94e6e83fd9ce00a88b87",
+    "strategies/rubis_v1/playing_risk.py": "3dc2627f5009229fcefe0d09c2e61f4067d721feeaab03031bd5a0be34329f82",
+    "strategies/rubis_v1/results/e01_seed42/summary_001000000/passing_hand_risk.npz": "df2761370a5c26ae71af4a43a6cb63744b56c36a60d92394c888bfc3da5aa6fc",
+    "strategies/rubis_v1/results/e01_seed42/summary_001000000/playing_hand_risk.npz": "8e98de6dedfb58b6950063e2a320b76ef7d06c793844ee99c51da387facbee2b",
+    "strategies/rubis_v1/sampling.py": "3becd76a3dff7fce1b86608f6aaa5b78258d5fa5e19c67e469087985b1c02f11"
+  },
+  "diagnostics": {
+    "half_deals": 5000,
+    "card_penalty_mae": 0.03230769230769231,
+    "card_penalty_max_delta": 0.1042,
+    "max_delta_card_index": 23,
+    "passing_general_supported_fraction": 0.96355,
+    "hearts_fraction_by_level": [
+      0.0,
+      0.0739108958015493,
+      0.39228429523709063,
+      0.17006246607202122,
+      0.3637423428893388
+    ],
+    "pig_fraction_by_level": [
+      0.0025937437650390264,
+      0.15233196554815975,
+      0.3345382583214944,
+      0.2775161598169235,
+      0.2330198725483833
+    ]
+  }
+}

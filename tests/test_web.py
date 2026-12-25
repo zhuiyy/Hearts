@@ -77,6 +77,14 @@ class WebSessionTests(unittest.TestCase):
         self.assertEqual(len({t["deal_seeds"] for t in session.summary["trials"]}), 1)
         self.assertTrue(all(len(e["state"]["private"]) == 1 for e in session.updates(0,"2")["events"] if "state" in e))
 
+    def test_win7_without_research_dependencies(self):
+        from unittest.mock import patch
+        with patch("importlib.util.find_spec", return_value=None):
+            session = Session({"strategies": ["win7"] * 4, "seed": 42}, self.results)
+            session.run()
+        self.assertEqual(session.status, "completed", session.error)
+        self.assertEqual(len(session.summary["trials"]), 1)
+
     def test_first_to_100(self):
         session = Session({"strategies": ["random"] * 4, "mode": "first_to_100", "seed": 7}, self.results)
         session.start()
@@ -116,7 +124,12 @@ class WebSessionTests(unittest.TestCase):
         self.assertIn(b"Hearts", get("/"))
         self.assertIn(b"function advance", get("/app.js"))
         self.assertIn(b".playing-card", get("/style.css"))
-        self.assertEqual(len(json.loads(get("/api/strategies"))), 3)
+        items = json.loads(get("/api/strategies"))
+        self.assertEqual({item["id"] for item in items}, {
+            "human", "random", "win7", "rubis_v1", "rubis_v1_5", "rubis_v1_6", "moon", "mad_rubis_v1",
+            "greedy_rubis_v1", "anti_moon_rubis",
+        })
+        self.assertEqual(items, catalog())
         meta = post("/api/sessions", {"strategies": ["human", "random", "random", "random"]})
         session = manager.sessions[meta["id"]]
         self.addCleanup(session.cancel)
@@ -137,6 +150,14 @@ class WebSessionTests(unittest.TestCase):
         session = Session({"strategies": ["rubis_v1", "random", "random", "random"], "seed": 11}, self.results)
         session.start()
         session.thread.join(45)
+        self.assertEqual(session.status, "completed", session.error)
+
+    @unittest.skipUnless(any(x["id"] == "moon" and x["available"] for x in catalog()), "Rubis tables missing")
+    def test_four_rubis_variants(self):
+        roles = ["moon", "mad_rubis_v1", "greedy_rubis_v1", "anti_moon_rubis"]
+        session = Session({"strategies": roles, "seed": 42}, self.results)
+        session.start()
+        session.thread.join(60)
         self.assertEqual(session.status, "completed", session.error)
 
 

@@ -15,7 +15,11 @@ dist/
 !/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/passing_hand_risk.npz
 !/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/playing_hand_risk.npz
 /hearts/strategies/rubis_v2/results/
+/hearts/strategies/rubis_v1_5/results/
+/hearts/strategies/rubis_v1_6/results/
 /.local-skills/
 /.taste-skill/
 /hearts/web/results/
 /hearts/web/frontend/node_modules/
+/hearts/extra_data/
+/Research/Discussions/2026-12-25-win7-handoff.md

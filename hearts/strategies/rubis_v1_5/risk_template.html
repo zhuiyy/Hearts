@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubis V1.5 · 逐牌风险</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1500px;padding:20px 3%;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#143456}
+h1{font-size:26px;letter-spacing:.02em;margin:0 0 8px}
+small{color:#1e6bae;font-weight:700;letter-spacing:.12em}
+p{margin:6px 0;color:#43617b}
+nav{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:16px 0}
+select{font:inherit;color:inherit;background:white;padding:6px;border:1px solid #aac4dd;border-radius:5px}
+section{overflow:auto;max-height:68vh;border:1px solid #dce7f2;border-radius:8px}
+table{width:100%;min-width:1010px;table-layout:fixed;border-spacing:2px;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{text-align:center;padding:5px 0;border-radius:3px}
+th{position:sticky;left:0;background:#f3f7fb;z-index:1}
+thead th{top:0;color:white;background:#183c63;z-index:2}
+thead th:first-child{z-index:3}
+td:first-of-type{font-weight:700}
+tr:hover th,td:hover,td:focus{outline:2px solid #1389b9;outline-offset:-2px}
+.red{color:#b63848}
+#legend{display:inline-block;width:112px;height:11px;border-radius:2px;margin:0 8px}
+#detail{min-height:26px;font-weight:600;color:#123f6d}
+</style>
+<small>RUBIS &nbsp; / &nbsp; V1.5 &nbsp; + &nbsp; E01</small>
+<h1>逐牌风险 · 按出牌墩次查看</h1>
+<p>V1.5 表来自冻结 V1 自博弈 10,000 副，V1 表来自 Random 自博弈 1,000,000 副。总计列按实际样本合并。两组均按射月前的分牌统计。</p>
+<nav>
+<label>数据 <select id="mode"><option value="1">V1.5</option><option value="0">V1</option><option value="2">V1.5 − V1</option></select></label>
+<label>指标 <select id="metric"><option value="2">平均原始罚分</option><option value="3">赢墩率</option><option value="4">赢墩后平均红桃数</option><option value="5">赢墩后吃猪率</option><option value="6">赢墩后无罚分率</option><option value="7">每次出牌吃猪率</option></select></label>
+<label>花色 <select id="suit"><option value="-1">全部</option><option value="0">♣ 梅花</option><option value="1">♦ 方块</option><option value="2">♥ 红桃</option><option value="3">♠ 黑桃</option></select></label>
+<label><input type="checkbox" id="filter"> 隐藏分母不足 30 的格子</label>
+</nav>
+<p><span id="low"></span><span id="legend"></span><span id="high"></span>　<span id="hint"></span></p>
+<p id="detail">指向或点选格子，查看两组数值、出牌次数和赢墩次数。</p>
+<section><table><thead id="head"></thead><tbody id="body"></tbody></table></section>
+<p>灰格表示分母为零或被隐藏，· 表示分母不足 30，差值取两组分母的较小值判断。颜色越深表示数值越大，超过图例范围时保留实际数字。</p>
+<p>平均原始罚分按本墩捕获的红桃张数加 13 倍黑桃 Q 张数计算。样本只包括实际打出这张牌的场合，不能直接解释成改出另一张牌能少吃多少分。</p>
+<script>
+const series=/*COUNTS*/;
+const get=id=>document.getElementById(id);
+const ranks="2 3 4 5 6 7 8 9 10 J Q K A".split(" ");
+const columns=["总计",...Array.from({length:13},(_,i)=>"第 "+(i+1)+" 墩")];
+get("head").innerHTML="<tr><th>牌</th>"+columns.map(x=>"<th>"+x+"</th>").join("")+"</tr>";
+const initial=get("detail").textContent;
+function render(){
+  const mode=+get("mode").value,k=+get("metric").value,suit=+get("suit").value;
+  const diff=mode===2, pct=[3,5,6,7].includes(k), denom=[4,5,6].includes(k)?1:0;
+  const limit=k===2?12:k===4?4:1;
+  const fmt=(x,change=false)=>x==null?"—":(change&&x>0?"+":"")+
+      (pct?(x*100).toFixed(1)+(change?"":"%"):x.toFixed(3));
+  get("low").textContent=diff?fmt(-limit,true):"0";
+  get("high").textContent=fmt(limit,diff);
+  get("legend").style.background="linear-gradient(90deg,"+(diff?"#a83b06,":"")+"#edf6ff,#053c8b)";
+  get("hint").textContent=(diff?"橙色降低，蓝色升高。"+(pct?"单位为百分点。":""):"浅蓝到深蓝，数值递增。")+
+      (k===2?"色阶按平方根映射。":"")+
+      (denom?"分母为赢墩次数。":"分母为出牌次数。")+(k===6?"无罚分率越高越安全。":"");
+  get("detail").textContent=initial;
+  const body=get("body");
+  body.replaceChildren();
+  series[0].forEach((row,i)=>{
+    const group=Math.floor(i/13);
+    if(suit>=0&&suit!==group)return;
+    const card="♣♦♥♠"[group]+ranks[i%13];
+    const tr=body.insertRow(), th=document.createElement("th");
+    th.textContent=card;
+    if(group===1||group===2)th.className="red";
+    tr.append(th);
+    row.forEach((old,j)=>{
+      const now=series[1][i][j], pair=[old,now];
+      const n=diff?Math.min(old[denom],now[denom]):pair[mode][denom];
+      const val=!n||(get("filter").checked&&n<30)?null:diff?now[k]-old[k]:pair[mode][k];
+      const td=tr.insertCell();
+      const t=Math.min(1,Math.abs(val)/limit)**(k===2?.5:1);
+      const rgb=val<0?[168,59,6]:[5,60,139];
+      td.style.background=val==null?"#e5eaef":"rgb("+rgb.map((v,b)=>Math.round([237,246,255][b]*(1-t)+v*t)).join(",")+")";
+      td.style.color=t>.57?"white":"#102f51";
+      td.textContent=fmt(val,diff)+(val!=null&&n<30?"·":"");
+      const info=x=>fmt(x[k])+"（出牌 "+x[0].toLocaleString()+" 次，赢 "+x[1].toLocaleString()+" 次）";
+      td.title=card+"  "+columns[j]+"　V1.5  "+info(now)+"　V1  "+info(old);
+      td.tabIndex=0;
+      td.onmouseenter=td.onfocus=td.onclick=()=>{get("detail").textContent=td.title};
+    });
+  });
+}
+for(const id of ["mode","metric","suit","filter"])get(id).onchange=render;
+render();
+</script>
+</html>

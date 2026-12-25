@@ -21,20 +21,12 @@ from hearts.core.card import Card
 from hearts.core.observation import PrivateObservation, PublicState
 from hearts.core.results import SettlementChoice
 from hearts.evaluation.evaluation import Evaluation, EvaluationConfig, EvaluationMode, StrategySpec
+from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, strategy_factory
 from hearts.strategies.human import HumanStrategy
-from hearts.strategies.random.API import create_strategy as random_factory
 
 
 RESULTS = Path(__file__).parent / "results"
-LABELS = {"human": "Human", "random": "Random", "rubis_v1": "Rubis V1"}
-
-
-def rubis_factory(seed: int):
-    from hearts.strategies.rubis_v1.API import create_strategy
-    return create_strategy(seed=seed)
-
-
-FACTORIES = {"random": random_factory, "rubis_v1": rubis_factory}
+LABELS = {"human": "Human", **STRATEGY_LABELS}
 
 
 def catalog() -> list[dict]:
@@ -43,7 +35,12 @@ def catalog() -> list[dict]:
     available = importlib.util.find_spec("numpy") is not None and all(
         (path / filename).is_file() for filename in ("passing_hand_risk.npz", "playing_hand_risk.npz")
     )
-    return [{"id": key, "name": name, "available": key != "rubis_v1" or available}
+    frozen = Path(__file__).parents[1] / "strategies/rubis_v1_5/frozen"
+    v15_available = available and all((frozen / filename).is_file() for filename in
+                                      ("passing_hand_risk.npz", "playing_hand_risk.npz", "provenance.json"))
+    return [{"id": key, "name": name,
+             "available": (v15_available if key in ("rubis_v1_5", "rubis_v1_6") else
+                           key == "human" or key in TABLE_FREE_STRATEGIES or available)}
             for key, name in LABELS.items()]
 
 
@@ -228,7 +225,7 @@ class Session:
         status = "completed"
         try:
             specs = tuple(StrategySpec(LABELS[role], (lambda seed: HumanStrategy(self.request, seed))
-                                       if role == "human" else FACTORIES[role]) for role in self.roles)
+                                       if role == "human" else strategy_factory(role)) for role in self.roles)
             result = Evaluation(EvaluationConfig(self.mode, self.count, specs, self.seed, save_history=True)).run(self)
             self.summary = asdict(result)
         except Cancelled:

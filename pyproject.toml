@@ -9,11 +9,13 @@ description = "A reproducible Hearts game and strategy research environment"
 requires-python = ">=3.11"
 
 [project.optional-dependencies]
-research = ["numpy>=1.26"]
+research = ["numpy>=1.26", "scipy>=1.11"]
 
 [tool.setuptools.packages.find]
 include = ["hearts*"]
 
 [tool.setuptools.package-data]
 "hearts.core" = ["rulesets/*.json"]
+"hearts.strategies.rubis_v1" = ["results/e01_seed42/summary_001000000/*_hand_risk.npz"]
+"hearts.strategies.rubis_v1_5" = ["frozen/*.npz", "frozen/provenance.json"]
 "hearts.web" = ["frontend/*.html", "frontend/*.css", "frontend/*.js", "frontend/package.json"]

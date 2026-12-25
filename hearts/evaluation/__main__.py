@@ -1,7 +1,7 @@
 import argparse
 
 from hearts.core.rules import RuleSet
-from hearts.strategies.random.API import create_strategy
+from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, strategy_factory
 
 from .display import DISPLAY_MODES, TerminalDisplay
 from .evaluation import Evaluation, EvaluationConfig, EvaluationMode, StrategySpec
@@ -15,9 +15,10 @@ def main() -> None:
     parser.add_argument("--ruleset", help="Path to a custom ruleset JSON file")
     parser.add_argument("--output", help="Path for the experiment results JSON")
     parser.add_argument("--save-history", action="store_true", help="Include full game histories in results")
-    parser.add_argument("--strategies", nargs=4, choices=("random", "rubis_v1", "rule_based"), default=["random"] * 4,
+    parser.add_argument("--strategies", nargs=4, choices=(*STRATEGY_LABELS, "rule_based"), default=["random"] * 4,
                         help="Strategy for each of the four rotating slots")
     parser.add_argument("--risk-directory", help="Directory containing the Rubis V1 risk tables")
+    parser.add_argument("--v15-risk-directory", help="Rubis V1.5 table directory including provenance.json")
     parser.add_argument(
         "--display", nargs="?", const="all", choices=DISPLAY_MODES,
         help="Stream a game from all seats or a single seat's perspective",
@@ -30,12 +31,15 @@ def main() -> None:
     rules = RuleSet.load(args.ruleset) if args.ruleset else RuleSet.standard()
     specs = []
     for slot, name in enumerate(args.strategies, 1):
-        if name in ("rubis_v1", "rule_based"):
-            from hearts.strategies.rubis_v1.API import create_strategy as create_rubis_v1
-            parameters = {"risk_directory": args.risk_directory} if args.risk_directory else {}
-            specs.append(StrategySpec(f"Rubis V1 {slot}", create_rubis_v1, parameters))
-        else:
-            specs.append(StrategySpec(f"Random {slot}", create_strategy))
+        name = "rubis_v1" if name == "rule_based" else name
+        factory = strategy_factory(name)
+        parameters = {}
+        if name in ("rubis_v1_5", "rubis_v1_6"):
+            if args.v15_risk_directory:
+                parameters["risk_directory"] = args.v15_risk_directory
+        elif args.risk_directory and name not in TABLE_FREE_STRATEGIES:
+            parameters["risk_directory"] = args.risk_directory
+        specs.append(StrategySpec(f"{STRATEGY_LABELS[name]} {slot}", factory, parameters))
     config = EvaluationConfig(
         EvaluationMode(args.mode), args.count,
         tuple(specs),

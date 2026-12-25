@@ -12,7 +12,7 @@ python -m hearts.web
 
 浏览器访问 `http://127.0.0.1:8765`。服务只绑定本机，按 `Ctrl+C` 停止。端口占用时使用 `python -m hearts.web --port 8766`。
 
-只有 Rubis V1 需要 NumPy 和原有风险表。若策略显示不可用，检查 `python -m pip install -e ".[research]"` 以及 V1 的 `results/e01_seed42/summary_001000000` 中两份 NPZ 文件。Random / Human 不依赖额外的 Python 库。
+可选择 Human、Random、Win7、Rubis V1、V1.5、[V1.6](../strategies/rubis_v1_6/README.md)、Moon、Mad Rubis V1、Greedy Rubis V1 和 Anti-Moon Rubis。各策略怎么选牌见[策略对照](../../docs/Usage.zh-CN.md#策略对照)。Rubis 系列需要 NumPy 和 V1 的两份风险表。若显示不可用，检查 `python -m pip install -e ".[research]"` 以及 V1 的 `results/e01_seed42/summary_001000000` 中两份 NPZ 文件。V1.5 与 V1.6 还需要 `rubis_v1_5/frozen/` 中的两张表和来源清单。Win7、Random 和 Human 不依赖额外的 Python 库。
 
 ### 可选动画依赖
 
@@ -51,4 +51,4 @@ npm install --prefix hearts/web/frontend
 - `hearts/web/__main__.py`：Python 标准库本地 HTTP 入口。
 - `hearts/web/frontend/`：HTML / CSS / JavaScript 与可选 GSAP；只根据真实状态渲染，可接入未来策略。
 
-新增 AI 策略时将 factory 与其显示名加入注册表即可。当前没有假造统一内部评分字段；只有 Core 可观察的动作与数据。
+新增 AI 策略时，在[共用策略目录](../strategies/__init__.py)注册模块名和显示名，在模块的 `API.py` 提供 `create_strategy`，并核对 `session.py` 的依赖检查。网页展示 Core 可观察的动作与数据。

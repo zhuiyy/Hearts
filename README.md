@@ -13,7 +13,7 @@ python -m pip install -e ".[research]"
 python -m hearts.web
 ```
 
-Open <http://127.0.0.1:8765> to play against the agents or watch their games. The current strategy pool includes Random and Rubis V1; Rubis V2 is under research.
+Open <http://127.0.0.1:8765> to play against the agents or watch their games. The [strategy catalog](docs/Usage.zh-CN.md#策略对照) includes Win7, Random, Rubis V1, [V1.5](hearts/strategies/rubis_v1_5/README.md), [V1.6](hearts/strategies/rubis_v1_6/README.md) and the earlier variants. Rubis V2 is under research.
 
 Run a reproducible evaluation:
 
@@ -23,6 +23,8 @@ python -m unittest discover -s tests
 ```
 
 See the [web guide](hearts/web/README.md), [Rubis V1](hearts/strategies/rubis_v1/V1.md), and [CLI guide (Chinese)](docs/Usage.zh-CN.md).
+
+The [research archive (Chinese)](Research/README.md) collects design decisions, open questions, experiments, and reading notes.
 
 ## Contributing
 

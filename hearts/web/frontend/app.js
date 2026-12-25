@@ -6,7 +6,7 @@ const RANKS = {11:"J",12:"Q",13:"K",14:"A"};
 const POSITIONS = ["south","west","north","east"];
 const DIRECTIONS = {left:"向左传牌",right:"向右传牌",across:"对家传牌",hold:"本局不换牌"};
 const PHASES = {passing:"换牌",ready:"准备出牌",playing:"出牌中",settling:"结算中",finished:"本局结束"};
-const NAMES = {human:"Human",random:"Random",rubis_v1:"Rubis V1"};
+const NAMES = {};
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let tab = "human", catalog = [], meta = null, sessionId = null, frames = [], cursor = 0, state = null;
 let trial = 1, slots = [0,1,2,3], pending = null, selected = new Set(), summary = null;
@@ -95,5 +95,5 @@ async function start(event){event.preventDefault();if(!await leave())return;cons
 async function loadReplays(){const e=$("replay-list");e.replaceChildren(node("p","small-note","正在读取…"));try{const records=await api("/api/replays");e.replaceChildren();if(!records.length)e.append(node("p","small-note","完成一场对局后，记录会自动保存到这里。"));for(const r of records){const button=node("button","replay-row");button.append(node("strong",null,`${r.strategies.map(s=>NAMES[s]||s).join(" · ")}`),node("span",null,`${new Date(r.created).toLocaleString()} · ${statusName(r.status)} · ${r.count} 场`),node("span",null,`${r.frames} 帧 / ${r.decisions} 个人类操作`));button.addEventListener("click",()=>loadReplay(r.id));e.append(button);}}catch(error){e.replaceChildren(node("p","error",error.message));}}
 async function loadReplay(id){try{const data=await api(`/api/replays/${id}`);clearSession();replay=true;meta=data.meta;sessionId=id;frames=data.events;summary=data.summary;finished=true;finalStatus=meta.status;paused=true;perspectives(meta.human_slot!=null?"human":"god");seek(Math.min(2,frames.length));render();}catch(e){notify(e.message);}}
 $("match-form").addEventListener("submit",start);$("mode").addEventListener("change",modeHint);document.querySelectorAll(".nav").forEach(e=>e.addEventListener("click",()=>setTab(e.dataset.tab)));$("perspective").addEventListener("change",async()=>{if(!replay&&finished&&meta?.human_slot!=null&&view()!=="human"){const id=sessionId;const requested=view();await setTab("replay");await loadReplay(id);$("perspective").value=requested;}render();});$("pause").addEventListener("click",()=>{paused=!paused;renderControls();});$("prev").addEventListener("click",()=>seek(Math.max(1,cursor-1)));$("next").addEventListener("click",()=>{paused=true;advance(true);});$("skip").addEventListener("click",()=>seek(frames.length));$("timeline").addEventListener("input",e=>seek(Number(e.target.value)));$("new-match").addEventListener("click",async()=>{if(await leave()){clearSession();$("setup").hidden=false;render();}});$("open-replay").addEventListener("click",async()=>{const id=sessionId;await setTab("replay");loadReplay(id);});
-api("/api/strategies").then(data=>{catalog=data;buildSetup();render();}).catch(e=>$("setup-error").textContent=e.message);
+api("/api/strategies").then(data=>{catalog=data;for(const item of data)NAMES[item.id]=item.name;buildSetup();render();}).catch(e=>$("setup-error").textContent=e.message);
 perspectives("human");modeHint();render();loop();
