@@ -17,7 +17,7 @@
 ```sh
 git clone https://github.com/zhuiyy/Hearts.git
 cd Hearts
-python -m pip install -e ".[research]"
+python -m pip install -e ".[play]"
 ```
 
 已接入的项目如果定期执行 `git fetch`，还要更新运行服务所用的工作区。下面的命令适用于专门跟踪 `main` 的干净副本。
@@ -29,7 +29,7 @@ git merge --ff-only origin/main
 git rev-parse HEAD
 ```
 
-让清单、策略代码和风险表来自同一个提交。依赖有变化时重新执行安装命令。启动新的 Python 进程加载清单并验证，再让新对局使用它。已有对局沿用原实例。建议把提交号和策略 ID 一起写入牌谱，便于日后复盘。
+让清单、策略代码和风险表来自同一个提交。依赖有变化时重新执行安装命令。启动新的 Python 进程加载清单并验证，再让新对局使用它。已有对局沿用原实例。研究目录中的原始牌谱和中间统计均不参与策略加载。建议把提交号和策略 ID 一起写入牌谱，便于日后复盘。
 
 保留完整的 `hearts/` 包。V1.5 与 V1.6 都会调用冻结的 V1，依赖 [V1 风险表](../hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/) 和 [V1.5 快照](../hearts/strategies/rubis_v1_5/frozen/)。这些文件已随仓库提供，无需训练，也无需启动 Web 服务。清单位于仓库根目录下的 `integration/`，独立于 Python 包。
 

@@ -21,7 +21,7 @@ from hearts.core.card import Card
 from hearts.core.observation import PrivateObservation, PublicState
 from hearts.core.results import SettlementChoice
 from hearts.evaluation.evaluation import Evaluation, EvaluationConfig, EvaluationMode, StrategySpec
-from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, strategy_factory
+from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, V15_TABLE_STRATEGIES, strategy_factory
 from hearts.strategies.human import HumanStrategy
 
 
@@ -39,7 +39,7 @@ def catalog() -> list[dict]:
     v15_available = available and all((frozen / filename).is_file() for filename in
                                       ("passing_hand_risk.npz", "playing_hand_risk.npz", "provenance.json"))
     return [{"id": key, "name": name,
-             "available": (v15_available if key in ("rubis_v1_5", "rubis_v1_6") else
+             "available": (v15_available if key in V15_TABLE_STRATEGIES else
                            key == "human" or key in TABLE_FREE_STRATEGIES or available)}
             for key, name in LABELS.items()]
 

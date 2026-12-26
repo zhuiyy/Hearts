@@ -20,7 +20,7 @@
     {
       "id": "rubis_v1_6",
       "name": "Rubis V1.6",
-      "description": "在 V1.5 的基础上，当一家对手收走黑桃 Q 且仍是唯一得分者时，尝试接红桃阻止射月。",
+      "description": "一家对手收走黑桃 Q 且独占分牌时，争取自己接分或垫给另一家。若该对手仍可能赢墩，缺门垫红桃时尽量保留最大的一张。",
       "module": "hearts.strategies.rubis_v1_6.API",
       "factory": "create_strategy"
     }

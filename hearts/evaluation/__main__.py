@@ -1,7 +1,7 @@
 import argparse
 
 from hearts.core.rules import RuleSet
-from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, strategy_factory
+from hearts.strategies import STRATEGY_LABELS, TABLE_FREE_STRATEGIES, V15_TABLE_STRATEGIES, strategy_factory
 
 from .display import DISPLAY_MODES, TerminalDisplay
 from .evaluation import Evaluation, EvaluationConfig, EvaluationMode, StrategySpec
@@ -34,7 +34,7 @@ def main() -> None:
         name = "rubis_v1" if name == "rule_based" else name
         factory = strategy_factory(name)
         parameters = {}
-        if name in ("rubis_v1_5", "rubis_v1_6"):
+        if name in V15_TABLE_STRATEGIES:
             if args.v15_risk_directory:
                 parameters["risk_directory"] = args.v15_risk_directory
         elif args.risk_directory and name not in TABLE_FREE_STRATEGIES:
