@@ -6,6 +6,23 @@ __pycache__/
 .venv/
 build/
 dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local examples from the CLI and API
+/game.json
+/experiment.json
+/results.json
+
+# Research outputs. Runtime snapshots belong in a dedicated frozen/ directory.
+/hearts/strategies/*/results/
+!/hearts/strategies/rubis_v1/results/
+/hearts/strategies/*/data/
+/hearts/strategies/rubis_v1_5/assets/win7_summary.json
+/Research/Experiments/win7-moon-interventions.csv
+
 # Only the two frozen, derived risk tables are needed to run Rubis V1.
 /hearts/strategies/rubis_v1/results/*
 !/hearts/strategies/rubis_v1/results/e01_seed42/
@@ -14,9 +31,7 @@ dist/
 /hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/*
 !/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/passing_hand_risk.npz
 !/hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/playing_hand_risk.npz
-/hearts/strategies/rubis_v2/results/
-/hearts/strategies/rubis_v1_5/results/
-/hearts/strategies/rubis_v1_6/results/
+
 /.local-skills/
 /.taste-skill/
 /hearts/web/results/

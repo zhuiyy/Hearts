@@ -74,7 +74,7 @@ Trick 1/13 | Leader: Seat 3
 | [`win7`](../hearts/strategies/win7/Design.md) | 按牌面规则选牌 | 确定性避分，一家对手独得分牌时可保留大牌 |
 | [`rubis_v1`](../hearts/strategies/rubis_v1/V1.md#一手牌怎么算) | 看风险、缺色、控制力和首墩减免 | 最小化本墩罚分与剩牌风险之和 |
 | [`rubis_v1_5`](../hearts/strategies/rubis_v1_5/README.md) | 冻结 V1 自博弈估值 | 用冻结 V1 模拟本墩后手 |
-| [`rubis_v1_6`](../hearts/strategies/rubis_v1_6/README.md) | 沿用 V1.5 | 一家对手独得分牌且已收到 ♠Q 时，奖励自己本墩恰好吃一张红桃 |
+| [`rubis_v1_6`](../hearts/strategies/rubis_v1_6/README.md) | 沿用 V1.5 | 缺门时，未见 ♠Q 只保护 ♥A 或 ♥K 中的一张，双持优先垫 A。♠Q 上桌起保护最大红桃。威胁已排除或全票预测破月时放行。若一家对手独得分牌且已收 ♠Q，以系数 4 奖励本墩让第二家得分 |
 | [`moon`](../hearts/strategies/moon/Design.md) | 保留吃分潜力，重视最大的三张红心 | 整局最大化 V1 原评分 |
 | [`mad_rubis_v1`](../hearts/strategies/mad_rubis_v1/Design.md) | 以 2/13 的概率随机换一整组，否则按 V1 | 每次以 2/13 的概率随机出牌，否则按 V1 |
 | [`greedy_rubis_v1`](../hearts/strategies/greedy_rubis_v1/Design.md) | V1 | 最小化本墩期望罚分，最低分并列时均匀抽取 |

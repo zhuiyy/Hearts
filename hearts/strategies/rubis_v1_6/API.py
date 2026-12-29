@@ -1,7 +1,6 @@
 """Reward splitting the points and keep a high heart if the threat can survive."""
 
 from dataclasses import dataclass, field
-from itertools import product
 from random import Random
 
 import numpy as np
@@ -9,7 +8,7 @@ import numpy as np
 from hearts.core.card import QUEEN_OF_SPADES, Suit
 from hearts.core.observation import DealPhase, PrivateObservation
 from hearts.core.rules import RuleSet
-from ..rubis_v1.memory import CARDS, CARD_INDEX, DealMemory
+from ..rubis_v1.memory import CARD_INDEX, DealMemory
 from ..rubis_v1.playing import PlayScore, TrickRisk
 from ..rubis_v1.sampling import sample_allocations
 from ..rubis_v1_5.API import RubisV15
@@ -18,9 +17,9 @@ from ..rubis_v1_5.playing import PlayingV15, finish_trick, world
 DEFENCE_BONUS = 4
 
 
-def lone_collector(obs: PrivateObservation) -> int | None:
-    """Return the opposing sole collector only after the queen's trick is over."""
-    collector = None
+def _point_state(obs: PrivateObservation) -> tuple[set[int], bool, int]:
+    """Return the point takers, queen status and heart count for settled tricks."""
+    takers = set()
     queen = False
     hearts = 0
     for trick in obs.public.tricks:
@@ -33,10 +32,16 @@ def lone_collector(obs: PrivateObservation) -> int | None:
                 hearts += 1
             else:
                 continue
-            if trick.winner == obs.seat or (collector is not None and collector != trick.winner):
-                return None
-            collector = trick.winner
-    return collector if queen and hearts < 13 else None
+            takers.add(trick.winner)
+    return takers, queen, hearts
+
+
+def lone_collector(obs: PrivateObservation) -> int | None:
+    """Return the opposing sole collector only after the queen's trick is over."""
+    takers, queen, hearts = _point_state(obs)
+    if queen and hearts < 13 and len(takers) == 1 and obs.seat not in takers:
+        return next(iter(takers))
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,69 +78,37 @@ def defended_risks(obs, card, worlds, collector):
     return risks, own / len(worlds), breaks / len(worlds)
 
 
-def _can_complete(owners: dict[int, int], capacities: list[int]) -> bool:
-    # Hall's condition for the unplayed cards and the four seats' remaining slots.
-    if not all(owners.values()):
-        return False
-    for subset in range(1, 15):
-        slots = sum(n for seat, n in enumerate(capacities) if subset & (1 << seat))
-        if sum(not (mask & ~subset) for mask in owners.values()) > slots:
-            return False
-    return True
-
-
-def _collector_can_win(obs: PrivateObservation, memory: DealMemory, collector: int) -> bool:
-    """Check legal continuations of a discard using only the acting seat's information."""
+def _keep_high_heart(
+    obs: PrivateObservation, scores: tuple[PlayScore, ...], *, early_ak: bool = True
+) -> tuple[PlayScore, ...]:
+    """Protect one heart on a discard, restricting early protection to A/K in B2."""
     trick = obs.public.tricks[-1]
-    top = max((p for p in trick.plays if p.card.suit == trick.lead_suit),
-              key=lambda p: p.card.rank)
-    later = [(obs.seat + j) % 4 for j in range(1, 4 - len(trick.plays))]
-    if collector not in later and top.seat != collector:
-        return False
-    if not later:
-        return True
+    chosen = scores[0].card
+    if (len(scores) == 1 or not trick.plays or trick.lead_suit == Suit.HEARTS
+            or chosen.suit != Suit.HEARTS):
+        return scores
+    takers, queen_settled, _ = _point_state(obs)
+    if obs.seat in takers or len(takers) > 1:
+        return scores
+    # With no previous points, whoever takes this heart is still a potential shooter.
+    if takers and scores[0].trick_risks[next(iter(takers))].win_probability == 0:
+        return scores
 
-    owners = {i: mask for i, mask in enumerate(memory.possible_owners) if mask}
-    suit = [i for i in owners if CARDS[i].suit == trick.lead_suit]
-    # At most two players are left. None represents a void, regardless of discard.
-    options = []
-    for seat in later:
-        cards = [i for i in suit if owners[i] & (1 << seat)]
-        if seat == collector:
-            options.append([i for i in cards if CARDS[i].rank > top.card.rank])
-        else:
-            options.append([None, *cards])
-    for replies in product(*options):
-        played = {seat: i for seat, i in zip(later, replies) if i is not None}
-        if len(set(played.values())) != len(played):
-            continue
-        ranks = {seat: CARDS[i].rank for seat, i in played.items()}
-        ranks[top.seat] = top.card.rank
-        if max(ranks, key=ranks.get) != collector:
-            continue
-        possible = owners.copy()
-        for seat, card in zip(later, replies):
-            if card is None:
-                for i in suit:
-                    possible[i] &= ~(1 << seat)
-            else:
-                possible[card] = 1 << seat
-        if _can_complete(possible, memory.remaining_counts):
-            return True
-    return False
-
-
-def _keep_high_heart(obs, memory, collector, scores):
-    trick = obs.public.tricks[-1]
-    chosen = scores[0]
-    if (not trick.plays or trick.lead_suit == Suit.HEARTS or chosen.card.suit != Suit.HEARTS):
-        return
     hearts = sorted((s for s in scores if s.card.suit == Suit.HEARTS), key=lambda s: s.card.rank)
-    if len(hearts) < 2 or chosen != hearts[-1]:
-        return
-    # Unanimous sampled replies alone cannot establish that a split is guaranteed.
-    if chosen.break_probability < 1 or _collector_can_win(obs, memory, collector):
-        scores.insert(0, scores.pop(scores.index(hearts[-2])))
+    early = early_ak and not queen_settled and not any(
+        p.card == QUEEN_OF_SPADES for p in trick.plays
+    )
+    if early and chosen.rank < 13:
+        return scores
+    if early and len(hearts) >= 2 and hearts[-2].card.rank == 13:
+        # Discarding the ace leaves the king as the highest unplayed heart.
+        index = scores.index(hearts[-1])
+    elif chosen == hearts[-1].card:
+        # With a singleton heart, the next ranked legal card is the best other suit.
+        index = scores.index(hearts[-2]) if len(hearts) > 1 else 1
+    else:
+        return scores
+    return (scores[index], *scores[:index], *scores[index + 1:])
 
 
 class PlayingV16(PlayingV15):
@@ -145,7 +118,14 @@ class PlayingV16(PlayingV15):
     def evaluate(self, observation: PrivateObservation, memory: DealMemory, rng: Random):
         collector = lone_collector(observation)
         if collector is None:
-            return super().evaluate(observation, memory, rng)
+            scores = super().evaluate(observation, memory, rng)
+        else:
+            scores = self._defended_scores(observation, memory, rng, collector)
+        if self.keep_max:
+            return _keep_high_heart(observation, scores)
+        return scores
+
+    def _defended_scores(self, observation, memory, rng, collector):
         public = observation.public
         if public.phase != DealPhase.PLAYING or public.current_seat != observation.seat:
             raise ValueError("expected the acting player's observation")
@@ -167,8 +147,6 @@ class PlayingV16(PlayingV15):
                 card, risks, seat, float(h.mean()), float(q.mean()), own, break_probability=split
             ))
         scores.sort(key=lambda score: score.loss)
-        if self.keep_max:
-            _keep_high_heart(observation, memory, collector, scores)
         return tuple(scores)
 
 
