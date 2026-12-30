@@ -18,6 +18,16 @@
 
 ## 防射月研究
 
+2026-12-31 · [V1.6 三阶段防守定稿](Experiments/2026-12-25-rubis-v16.md#2026-12-31-三阶段防守定稿)
+
+2026-12-31 · [V1.6 跟红桃时能否立即破月](Experiments/2026-12-25-rubis-v16.md#2026-12-31-跟红桃时能否立即破月)
+
+2026-12-31 · [V1.6 猪前垫红心的奖励取 0、0.5 还是 1](Experiments/2026-12-25-rubis-v16.md#2026-12-31-猪前垫红心的奖励)
+
+2026-12-31 · [V1.6 先保牌再比较，猪前怎样保住原选的 ♠A/K](Experiments/2026-12-25-rubis-v16.md#2026-12-31-先保牌再比较的奖励上限)
+
+2026-12-31 · [V1.6 留下 ♠K 到底有多危险？逐张查表与配对续打](Experiments/rubis-v16-remaining-risk.md)
+
 2026-12-25 · [Win7 为什么射月，Rubis 该什么时候拦？](Experiments/2026-12-25-win7-moon.md) · [30 局原局与改牌对照](Experiments/win7-moon-cases.md) · [V1.6 防守草案](../hearts/strategies/rubis_v1_6/Design.md)
 
 2026-12-25 · [V1.6 防射月规则的两次选择](Experiments/2026-12-25-rubis-v16.md) · [三组同牌分数和防守对比](../hearts/strategies/rubis_v1_6/Matches.md) · [策略与用法](../hearts/strategies/rubis_v1_6/README.md)

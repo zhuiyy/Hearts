@@ -13,7 +13,9 @@ from ..rubis_v1.playing import PlayScore, TrickRisk
 from ..rubis_v1.sampling import sample_allocations
 from ..rubis_v1_5.API import RubisV15
 from ..rubis_v1_5.playing import PlayingV15, finish_trick, world
+from .certainty import guaranteed_split
 
+EARLY_BONUS = 0.5
 DEFENCE_BONUS = 4
 
 
@@ -42,6 +44,15 @@ def lone_collector(obs: PrivateObservation) -> int | None:
     if queen and hearts < 13 and len(takers) == 1 and obs.seat not in takers:
         return next(iter(takers))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class DiscardScore(PlayScore):
+    gift_probability: float
+
+    @property
+    def loss(self) -> float:
+        return self.current_risk + self.remaining_risk - EARLY_BONUS * self.gift_probability
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,19 +122,67 @@ def _keep_high_heart(
     return (scores[index], *scores[:index], *scores[index + 1:])
 
 
+def _discard_order(
+    obs: PrivateObservation, scores: tuple[PlayScore, ...], takers: set[int], early: bool
+) -> tuple[PlayScore, ...]:
+    """Let only the actual B2 discard compete with the other suits."""
+    trick = obs.public.tricks[-1]
+    if not trick.plays or trick.lead_suit == Suit.HEARTS:
+        return scores
+    hearts = [s for s in scores if s.card.suit == Suit.HEARTS]
+    if not hearts:
+        return scores
+
+    def base(s: PlayScore) -> tuple[float, int]:
+        return s.current_risk + s.remaining_risk, CARD_INDEX[s.card]
+
+    first = min(hearts, key=base)
+    proposed = (first, *(s for s in scores if s is not first))
+    actual = _keep_high_heart(obs, proposed)[0]
+    other = [s for s in scores if s.card.suit != Suit.HEARTS]
+    if actual.card.suit == Suit.HEARTS:
+        if early:
+            probability = 1.0
+            if takers:
+                probability -= actual.trick_risks[next(iter(takers))].win_probability
+            actual = DiscardScore(
+                actual.card, actual.trick_risks, actual.seat, actual.remaining_hearts,
+                actual.remaining_pig, probability,
+            )
+        other.append(actual)
+    other.sort(key=lambda s: (s.loss, CARD_INDEX[s.card]))
+    return (*other, *(s for s in hearts if s.card != actual.card))
+
+
 class PlayingV16(PlayingV15):
     score_type = DefenceScore
     keep_max = True
 
-    def evaluate(self, observation: PrivateObservation, memory: DealMemory, rng: Random):
+    def evaluate(
+        self, observation: PrivateObservation, memory: DealMemory, rng: Random
+    ) -> tuple[PlayScore, ...]:
         collector = lone_collector(observation)
         if collector is None:
             scores = super().evaluate(observation, memory, rng)
         else:
             scores = self._defended_scores(observation, memory, rng, collector)
-        if self.keep_max:
-            return _keep_high_heart(observation, scores)
-        return scores
+        if not self.keep_max:
+            return scores
+
+        takers, settled, _ = _point_state(observation)
+        if observation.seat in takers or len(takers) > 1 or QUEEN_OF_SPADES in observation.hand:
+            return scores
+        if collector is not None:
+            # A failed rollout is a counterexample. Unanimity alone is not proof.
+            for candidate in scores:
+                if candidate.break_probability == 1 and guaranteed_split(
+                    observation, memory, candidate.card, collector
+                ):
+                    return (candidate, *(s for s in scores if s is not candidate))
+        early = not settled and not any(
+            p.card == QUEEN_OF_SPADES for p in observation.public.tricks[-1].plays
+        )
+        return _discard_order(observation, scores, takers, early)
 
     def _defended_scores(self, observation, memory, rng, collector):
         public = observation.public

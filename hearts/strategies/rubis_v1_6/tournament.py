@@ -2,7 +2,7 @@
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from functools import lru_cache
+from functools import lru_cache, partial
 import gzip
 from hashlib import sha256
 import json
@@ -78,7 +78,7 @@ def make_deal(opponent, block, n, layout, rot, passes):
         elif kind == "W" and opponent == "random":
             agent = RandomStrategy(e05.stream_seed(SEED, block, n, i, "random"))
         else:
-            policy = RubisV16 if kind == "R" else RubisV15
+            policy = partial(RubisV16, own_only=True) if kind == "R" else RubisV15
             agent = PairedPlayer(policy, block, n, i, rot, passes)
         agents.append(agent)
     deal = Deal([Player(PlayerState(i), a) for i, a in enumerate(agents)], RULES, deck_seed(block, n), n)

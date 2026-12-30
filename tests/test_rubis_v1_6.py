@@ -18,8 +18,10 @@ if find_spec("numpy"):
     from hearts.strategies.rubis_v1.memory import CARDS, CARD_INDEX, DealMemory
     from hearts.strategies.rubis_v1_5.API import RubisV15
     from hearts.strategies.rubis_v1_6.API import (
-        DefenceScore, RubisV16, _keep_high_heart, defended_risks, lone_collector,
+        DefenceScore, DiscardScore, RubisV16, _discard_order, _keep_high_heart,
+        defended_risks, lone_collector,
     )
+    from hearts.strategies.rubis_v1_6.certainty import guaranteed_split
 
 
 def position(seed, n, passes, cards):
@@ -74,7 +76,9 @@ class RubisV16Tests(unittest.TestCase):
         self.assertEqual(control.choose_play(obs), CARDS[33])
         self.assertEqual(control.last_scores[1].card, CARDS[21])
         self.assertEqual(agent.choose_play(obs), CARDS[33])
-        self.assertEqual(agent.last_scores, control.last_scores)
+        self.assertEqual(agent.last_scores[0].gift_probability, 1)
+        self.assertAlmostEqual(agent.last_scores[0].loss, control.last_scores[0].loss - 0.5)
+        self.assertEqual({s.card for s in agent.last_scores}, set(obs.legal_cards))
         historical = _keep_high_heart(obs, control.last_scores, early_ak=False)
         self.assertEqual(historical[0].card, CARDS[31])
         self.assertEqual(agent._rng.getstate(), control._rng.getstate())
@@ -125,7 +129,7 @@ class RubisV16Tests(unittest.TestCase):
                 self.assertEqual(agent.choose_play(obs), CARDS[expected])
                 self.assertNotIsInstance(agent.last_scores[0], DefenceScore)
 
-    def test_single_heart_uses_best_other_suit_before_and_after_queen(self):
+    def test_queen_in_hand_bypasses_guard_but_settled_queen_protects_singleton(self):
         before = position(251, 4, [], [0, 10, 5, 3, 8, 4, 7, 9, 20, 18, 24, 14,
                                        19, 17, 22, 13, 12, 11, 2])
         after = position(174, 4, [], [0, 5, 1, 8, 7, 6, 4, 2, 51, 50, 44, 43, 46, 49,
@@ -136,7 +140,10 @@ class RubisV16Tests(unittest.TestCase):
                 control = RubisV16(42, keep_max=False)
                 self.assertEqual(control.choose_play(obs), CARDS[heart])
                 self.assertEqual(control.last_scores[1].card, CARDS[other])
-                self.assertEqual(RubisV16(42).choose_play(obs), CARDS[other])
+                agent = RubisV16(42)
+                self.assertEqual(agent.choose_play(obs), CARDS[heart if obs is before else other])
+                if obs is before:
+                    self.assertEqual(agent.last_scores, control.last_scores)
 
     def test_no_guard_after_own_points_or_a_split(self):
         own = position(10996613531645288682, 4, [],
@@ -227,7 +234,8 @@ class RubisV16Tests(unittest.TestCase):
                 agent = RubisV16(seed, samples=16, rollouts=1)
                 control = RubisV16(seed, samples=16, rollouts=1, keep_max=False)
                 self.assertEqual(control.choose_play(obs), CARDS[37])
-                self.assertEqual(agent.choose_play(obs), CARDS[37 if seed == 0 else 31])
+                # If B2 keeps the king, diamond seven beats the actual heart seven.
+                self.assertEqual(agent.choose_play(obs), CARDS[37 if seed == 0 else 18])
                 self.assertEqual(agent.last_scores[0].break_probability, float(seed == 0))
                 self.assertCountEqual(agent.last_scores, control.last_scores)
                 self.assertEqual(agent._rng.getstate(), control._rng.getstate())
@@ -242,8 +250,71 @@ class RubisV16Tests(unittest.TestCase):
                 agent = RubisV16(seed)
                 self.assertEqual(agent.choose_play(obs), CARDS[expected])
                 ace = next(s for s in agent.last_scores if s.card == CARDS[38])
-                self.assertEqual(ace, min(agent.last_scores, key=lambda s: s.loss))
+                self.assertEqual(ace, min(agent.last_scores,
+                                          key=lambda s: s.current_risk + s.remaining_risk))
                 self.assertEqual(ace.trick_risks[0].win_probability, wins / 16)
+                self.assertAlmostEqual(agent.last_scores[0].gift_probability, 1 - wins / 16)
+
+    def test_actual_b2_heart_competes_without_spade_override(self):
+        obs = position(15388772187237821287, 3,
+                       [[34, 35, 36], [6, 11, 49], [40, 33, 31], [7, 12, 32]],
+                       [0, 11, 9, 12, 4, 2, 10])
+        control = RubisV15(42)
+        control.choose_play(obs)
+        template = control.last_scores[0]
+        for spade in (50, 51):
+            for cost, expected in ((1.6, spade), (1.4, 33)):
+                scores = tuple(replace(template, card=CARDS[i], remaining_hearts=value,
+                                       remaining_pig=0) for i, value in
+                               ((38, 0.1), (spade, 1.0), (33, cost), (26, 2.0)))
+                ranked = _discard_order(obs, scores, set(), early=True)
+                self.assertEqual(ranked[0].card, CARDS[expected])
+                rewarded = [s.card for s in ranked if isinstance(s, DiscardScore)]
+                self.assertEqual(rewarded, [CARDS[33]])
+                self.assertEqual(_discard_order(obs, scores, set(), early=False)[0].card,
+                                 CARDS[spade])
+        self.assertEqual(_discard_order(obs, scores[:2], set(), early=True)[0].card, CARDS[51])
+
+    def test_certain_cover_beats_cheaper_predictions_after_queen(self):
+        # 3-01-RWWW-0. Three fourths of the rollouts cover the ten without us.
+        obs = position(6064425089901350870, 1,
+                       [[0, 10, 50], [32, 12, 8], [51, 49, 34], [9, 30, 26]],
+                       [0, 12, 1, 9, 40, 46, 42, 44, 13, 18, 17, 25, 43, 47, 45, 41,
+                        15, 14, 10, 23, 16, 19, 4, 7, 49, 33, 48, 32, 34])
+        old, new = RubisV16(42, keep_max=False), RubisV16(42)
+        self.assertEqual(old.choose_play(obs), CARDS[31])
+        self.assertEqual(old.last_scores[0].break_probability, 0.75)
+        self.assertEqual(new.choose_play(obs), CARDS[37])
+        self.assertCountEqual(old.last_scores, new.last_scores)
+        self.assertEqual(old._rng.getstate(), new._rng.getstate())
+        self.assertFalse(guaranteed_split(obs, new.memory, CARDS[31], 3))
+        self.assertTrue(guaranteed_split(obs, new.memory, CARDS[37], 3))
+
+    def test_forced_follow_and_scoreless_continuation(self):
+        obs = last_seat()
+        trick = TrickRecord(0, (CardPlay(0, CARDS[8]),))
+        obs = replace(obs, seat=1, public=replace(obs.public, tricks=(trick,)))
+        memory = DealMemory()
+        memory.remaining_counts = [1, 2, 2, 2]
+        memory.possible_owners = [0] * 52
+        for seat, cards in enumerate(((13,), (28, 14), (9, 15), (11, 16))):
+            for i in cards:
+                memory.possible_owners[i] = 1 << seat
+        # Collector 2 can follow jack but seat 3 must follow king.
+        self.assertTrue(guaranteed_split(obs, memory, CARDS[28], 2))
+        self.assertFalse(guaranteed_split(obs, memory, CARDS[14], 2))
+        self.assertFalse(guaranteed_split(obs, memory, CARDS[28], 3))
+        # Once the king can move to seat 0, seat 3 can discard instead.
+        memory.possible_owners[11] |= 1 << 0
+        self.assertTrue(guaranteed_split(obs, memory, CARDS[28], 2))
+        memory.possible_owners[13] |= 1 << 3
+        self.assertFalse(guaranteed_split(obs, memory, CARDS[28], 2))
+        # With only hearts in seat 3, a non-heart discard can force a split.
+        for i in (11, 16):
+            memory.possible_owners[i] = 0
+        memory.possible_owners[13] = 1
+        memory.possible_owners[30] = memory.possible_owners[31] = 1 << 3
+        self.assertTrue(guaranteed_split(obs, memory, CARDS[14], 0))
 
     def test_third_seat_still_discards_high_when_collector_already_lost(self):
         obs = position(9349662112848414308, 10,
@@ -255,7 +326,6 @@ class RubisV16Tests(unittest.TestCase):
         self.assertEqual(agent.choose_play(obs), CARDS[35])
         self.assertEqual(agent.last_scores[0].break_probability, 1)
 
-    @unittest.skipUnless(find_spec("scipy"), "historical replay requires SciPy")
     def test_keep_max_does_not_switch_from_a_non_heart(self):
         obs = position(17517452013579390562, 11,
                        [[34, 33, 25], [51, 37, 4], [6, 20, 23], [49, 32, 21]],
