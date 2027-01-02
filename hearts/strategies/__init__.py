@@ -14,6 +14,7 @@ V15_TABLE_STRATEGIES = {"rubis_v1_5", "rubis_v1_6", *V16_VARIANTS}
 STRATEGY_LABELS = {
     "random": "Random",
     "win7": "win7",
+    "learner": "learner",
     "rubis_v1": "Rubis V1",
     "rubis_v1_5": "Rubis V1.5",
     "rubis_v1_6": "Rubis V1.6",
@@ -24,7 +25,7 @@ STRATEGY_LABELS = {
     **V16_VARIANTS,
 }
 
-TABLE_FREE_STRATEGIES = {"random", "win7"}
+TABLE_FREE_STRATEGIES = {"random", "win7", "learner"}
 
 
 def strategy_factory(name: str):

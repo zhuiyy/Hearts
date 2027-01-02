@@ -12,7 +12,7 @@ python -m hearts.web
 
 浏览器访问 `http://127.0.0.1:8765`。服务只绑定本机，按 `Ctrl+C` 停止。端口占用时使用 `python -m hearts.web --port 8766`。
 
-可选择 Human、Random、Win7、Rubis V1、V1.5、[V1.6](../strategies/rubis_v1_6/README.md)、Moon、Mad Rubis V1、Greedy Rubis V1 和 Anti-Moon Rubis。各策略怎么选牌见[策略对照](../../docs/Usage.zh-CN.md#策略对照)。Rubis 系列需要 NumPy 和 V1 的两份风险表。若显示不可用，检查 `python -m pip install -e ".[research]"` 以及 V1 的 `results/e01_seed42/summary_001000000` 中两份 NPZ 文件。V1.5 与 V1.6 还需要 `rubis_v1_5/frozen/` 中的两张表和来源清单。Win7、Random 和 Human 不依赖额外的 Python 库。
+可选择 Human、Random、Win7、[老衲](../strategies/learner/README.md)、Rubis V1、V1.5、[V1.6](../strategies/rubis_v1_6/README.md)、Moon、Mad Rubis V1、Greedy Rubis V1 和 Anti-Moon Rubis。各策略怎么选牌见[策略对照](../../docs/Usage.zh-CN.md#策略对照)。老衲需要 NumPy 和随包提供的模型权重。Rubis 系列需要 NumPy 和 V1 的两份风险表。若显示不可用，检查 `python -m pip install -e ".[research]"` 以及 V1 的 `results/e01_seed42/summary_001000000` 中两份 NPZ 文件。V1.5 与 V1.6 还需要 `rubis_v1_5/frozen/` 中的两张表和来源清单。Win7、Random 和 Human 不依赖额外的 Python 库。
 
 ### 可选动画依赖
 

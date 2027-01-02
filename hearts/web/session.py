@@ -26,20 +26,23 @@ from hearts.strategies.human import HumanStrategy
 
 
 RESULTS = Path(__file__).parent / "results"
-LABELS = {"human": "Human", **STRATEGY_LABELS}
+LABELS = {"human": "Human", **STRATEGY_LABELS, "learner": "老衲"}
 
 
 def catalog() -> list[dict]:
     path = Path(__file__).parents[1] / "strategies/rubis_v1/results/e01_seed42/summary_001000000"
     import importlib.util
-    available = importlib.util.find_spec("numpy") is not None and all(
+    numpy_available = importlib.util.find_spec("numpy") is not None
+    learner_available = numpy_available and (Path(__file__).parents[1] / "strategies/learner/weights.npz").is_file()
+    available = numpy_available and all(
         (path / filename).is_file() for filename in ("passing_hand_risk.npz", "playing_hand_risk.npz")
     )
     frozen = Path(__file__).parents[1] / "strategies/rubis_v1_5/frozen"
     v15_available = available and all((frozen / filename).is_file() for filename in
                                       ("passing_hand_risk.npz", "playing_hand_risk.npz", "provenance.json"))
     return [{"id": key, "name": name,
-             "available": (v15_available if key in V15_TABLE_STRATEGIES else
+             "available": (learner_available if key == "learner" else
+                           v15_available if key in V15_TABLE_STRATEGIES else
                            key == "human" or key in TABLE_FREE_STRATEGIES or available)}
             for key, name in LABELS.items()]
 
