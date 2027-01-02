@@ -126,7 +126,7 @@ class WebSessionTests(unittest.TestCase):
         self.assertIn(b".playing-card", get("/style.css"))
         items = json.loads(get("/api/strategies"))
         self.assertEqual({item["id"] for item in items}, {
-            "human", "random", "win7", "rubis_v1", "rubis_v1_5", "rubis_v1_6", "moon", "mad_rubis_v1",
+            "human", "random", "win7", "learner", "rubis_v1", "rubis_v1_5", "rubis_v1_6", "moon", "mad_rubis_v1",
             "greedy_rubis_v1", "anti_moon_rubis",
             "mad_rubis_v1_6", "anti_moon_rubis_v1_6", "moon_v1_6", "greedy_rubis_v1_6",
         })
