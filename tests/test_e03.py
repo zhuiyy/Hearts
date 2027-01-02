@@ -7,8 +7,8 @@ from hearts.strategies.rubis_v1.passing_risk import (
     GENERAL_SHAPE, CLUB_SHAPE, HIGH_SPADE_SHAPE, reduce_chunk,
 )
 from hearts.strategies.rubis_v1.playing_risk import trajectory_observations
-from hearts.strategies.rubis_v2.e03 import allocate, simulate, validate, ENVIRONMENTS
-from hearts.strategies.rubis_v2.e03_analysis import known_arrays, Reduction, Exchange
+from hearts.evaluation.experiments.e03.collect import allocate, simulate, validate, ENVIRONMENTS
+from hearts.evaluation.experiments.e03.analysis import known_arrays, Reduction, Exchange
 
 
 class E03Test(unittest.TestCase):

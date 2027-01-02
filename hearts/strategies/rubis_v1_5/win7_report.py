@@ -8,7 +8,8 @@ from random import Random
 
 import numpy as np
 
-from ..rubis_v2 import e05, e05_analysis as audit
+from hearts.evaluation.experiments.archive import matches_snapshot
+from hearts.evaluation.experiments.e05 import analysis as audit, collect as e05
 from .vs_win7 import FIXED, ROOT, SEED, configuration, filename
 
 HERE = Path(__file__).parent
@@ -22,7 +23,7 @@ def validate_config(root, baseline, blocks):
     if blocks < 1:
         raise ValueError("need at least one block")
     new, old = [json.loads((p / "config.json").read_text(encoding="utf-8")) for p in (root, baseline)]
-    if new != json.loads(json.dumps(configuration())):
+    if not matches_snapshot(new, json.loads(json.dumps(configuration()))):
         raise ValueError("experiment differs from the current policy or environment")
     if old["blocks"] < blocks or any(old[k] != new[k] for k in ("fixed", "seed", "layouts", "rules", "win7")):
         raise ValueError("unmatched baseline")
@@ -167,7 +168,7 @@ def render(data):
         lines.append(f"| {name} | {r['win']:.2%} | {w['win']:.2%} | "
                      f"{r['rank']:.2f} / {w['rank']:.2f} | {r['final']:.2f} / {w['final']:.2f} |")
     lines += ["", "## 和同牌 V1 对照", "",
-              f"使用 [E05](../rubis_v2/E05.md) 的前 {blocks} 组牌序。每桌所有 R 同时替换，"
+              f"使用 [E05](../../evaluation/experiments/E05.md) 的前 {blocks} 组牌序。每桌所有 R 同时替换，"
               "Win7 会根据新局面改变行动。前两列分差仍用 W 减 R，后两列只看 Rubis 自身，新减旧为负表示改善。", "",
               "| 阵容 | V1 时结算分差 | V1.5 时结算分差 | R 原始分变化 | R 结算分变化 |",
               "| --- | ---: | ---: | ---: | ---: |"]
@@ -204,7 +205,7 @@ def render(data):
               "换牌抽样 128 组，每组 64 种分配。",
               f"- 已逐副重放 V1.5 场次的 {data['checked']} 条记录与 V1 场次的 {data['old_checked']} 条记录，"
               "核验发牌、传牌、行动合法性、赢家、结算和终局排名。"
-              "详见[统计数据](assets/win7_summary.json)与[复现命令](README.md)。", ""]
+              "详见[策略说明](README.md)与[射月复盘](../../../Research/Experiments/2026-12-25-win7-moon.md)。", ""]
     return "\n".join(lines)
 
 

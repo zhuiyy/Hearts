@@ -1,14 +1,13 @@
-# Hearts: 使用说明
+# Hearts 使用说明
 
 基于 Python 的四人 Hearts 不完全信息博弈研究平台。默认采用普通红心大战规则，支持可配置规则、可复现的牌局、独立策略接入及批量评价。
 
 ## 快速开始
 
-需要 Python 3.11 或更新版本。Core、Random、Win7 和 Human 仅使用 Python 标准库。老衲、Rubis 系列及其衍生策略需要 NumPy。完整测试还包括 E03、E04 的研究代码，需要 NumPy 和 SciPy。请在仓库根目录安装研究依赖后再运行完整测试。
+使用 Python 3.11 或更高版本，在仓库根目录运行命令。Core、Random、Win7 和 Human 只依赖标准库。`play` 安装 NumPy，可使用全部注册策略。仓库已带运行所需的风险表，无须下载牌谱或训练。运行完整测试和分析工具时可改装 `python -m pip install -e ".[research]"`。
 
 ```bash
-python -m pip install -e ".[research]"
-python -m unittest discover -s tests -v
+python -m pip install -e ".[play]"
 python -m hearts.evaluation --mode fixed_deals --count 16 --seed 42
 python -m hearts.evaluation --mode first_to_100 --count 16 --seed 42 --output results.json --save-history
 ```
@@ -28,8 +27,8 @@ python -m hearts.evaluation --mode first_to_100 --count 16 --seed 42 --output re
 | `--output PATH` | 将完整的实验结果保存为 JSON |
 | `--save-history` | 在导出的结果中保留发牌种子、换牌及全部出牌历史 |
 | `--strategies S S S S` | 四个位置分别从[策略目录](#策略对照)中选择，允许重复。旧参数 `rule_based` 对应 `rubis_v1` |
-| `--risk-directory PATH` | 指定 Rubis V1 和四个衍生策略共用的换牌及出牌风险表目录 |
-| `--v15-risk-directory PATH` | 指定 Rubis V1.5 和 V1.6 共用的快照目录，包含两张表与 provenance.json |
+| `--risk-directory PATH` | 指定 Rubis V1 的换牌及出牌风险表目录 |
+| `--v15-risk-directory PATH` | 指定 V1.5、V1.6 及其变体（含 `cypher`）所用的快照目录，需包含两张风险表和 `provenance.json` |
 
 ### 实时观察一轮牌局
 
@@ -66,64 +65,61 @@ Trick 1/13 | Leader: Seat 3
 
 ## 策略对照
 
-每个名字都对应 `hearts/strategies/` 下一个独立目录。左列可直接用于命令行，点击链接可查看决策过程和牌例。网页的「AI 观战」也能把四个策略放到同一桌。
+表中 ID 可直接传给 `--strategies` 或 Python 的 `strategy_factory`。网页还提供 Human。Mad Rubis、Greedy Rubis、Anti-Moon Rubis、Moon 和 Cypher 均基于 Rubis V1.6。外部游戏的选人菜单只读[发布清单](../integration/strategies.json)。
 
 | 策略 | 换牌 | 出牌 |
 | --- | --- | --- |
 | [`random`](../hearts/strategies/random/Design.md) | 均匀抽三张 | 在合法牌里均匀选一张 |
 | [`win7`](../hearts/strategies/win7/Design.md) | 按牌面规则选牌 | 确定性避分，一家对手独得分牌时可保留大牌 |
-| [`learner`（老衲）](../hearts/strategies/learner/README.md) | 比较全部 286 种三张牌的组合 | 根据手牌、出牌记录与比分，在普通出牌、尝试射月和阻止对手射月之间选择 |
+| [`learner`](../hearts/strategies/learner/README.md)（老衲） | 比较全部 286 种三张牌的组合 | 根据手牌、出牌记录与比分，在普通出牌、尝试射月和阻止对手射月之间选择 |
 | [`rubis_v1`](../hearts/strategies/rubis_v1/V1.md#一手牌怎么算) | 看风险、缺色、控制力和首墩减免 | 最小化本墩罚分与剩牌风险之和 |
 | [`rubis_v1_5`](../hearts/strategies/rubis_v1_5/README.md) | 冻结 V1 自博弈估值 | 用冻结 V1 模拟本墩后手 |
 | [`rubis_v1_6`](../hearts/strategies/rubis_v1_6/README.md) | 沿用 V1.5 | 缺门先按 B2 保牌，实际垫出的红桃参与比较。♠Q 未出现时奖励分散红桃 0.5，上桌时为 0，结算后优先确定破月，否则按破月概率奖励 4。本座持猪或已得分、分牌已分摊时按 V1.5 避分 |
-| [`moon`](../hearts/strategies/moon/Design.md) | 保留吃分潜力，重视最大的三张红心 | 整局最大化 V1 原评分 |
-| [`mad_rubis_v1`](../hearts/strategies/mad_rubis_v1/Design.md) | 以 2/13 的概率随机换一整组，否则按 V1 | 每次以 2/13 的概率随机出牌，否则按 V1 |
-| [`greedy_rubis_v1`](../hearts/strategies/greedy_rubis_v1/Design.md) | V1 | 最小化本墩期望罚分，最低分并列时均匀抽取 |
-| [`anti_moon_rubis`](../hearts/strategies/anti_moon_rubis/Design.md) | V1 | 先争取一张红心，自己拿到任何罚分牌后恢复 V1 |
+| [`mad_rubis`](../hearts/strategies/mad_rubis/Design.md) | 以 2/13 概率随机换一整组，否则按 V1.6 | 每次以 2/13 概率随机出合法牌，否则按封版 V1.6，含破月奖励 A 和保牌规则 B2 |
+| [`anti_moon_rubis`](../hearts/strategies/anti_moon_rubis/Design.md) | 沿用 V1.6 | 从开局保护最大红桃。一家对手独得分牌时奖励破月，系数 13，含 ♠Q。自己得分或已有两家得分后立即纯避分 |
+| [`moon`](../hearts/strategies/moon/Design.md) | 优先锁定 A、K、Q，奖励缺色，普通牌不足时仅用 ♣Q、♦Q 补足 | 起手追月，任一对手收到分牌后立即切回完整 V1.6 |
+| [`greedy_rubis`](../hearts/strategies/greedy_rubis/Design.md) | 沿用 V1.6 | 只看本墩，保留破月奖励 A，去掉余牌风险和 B2，最低分并列时均匀随机 |
+| [`cypher`](../hearts/strategies/cypher/README.md) | 沿用 V1.6 | 保留 V1.6 首选且确定安全的 ♠Q。其余跟牌优先红桃，大小由 V1.6 决定。主动领出最小红桃须保证有人盖过 |
 
-**看一局。** 同桌观察四个衍生策略，按回车逐步看换牌和出牌。
+旧版带版本后缀的四个变体 ID 已停用。旧版 `moon` 和 `anti_moon_rubis` 与当前 ID 同名，但策略不同。复核旧牌局时请同时核对代码版本。
 
-```bash
-python -m hearts.evaluation --mode fixed_deals --count 1 --seed 42 --strategies moon mad_rubis_v1 greedy_rubis_v1 anti_moon_rubis --display all --step
-```
-
-**复算牌例。** 以下测试从发牌种子生成牌局，包括 Moon 的 286 个换牌候选和 Anti-Moon 的第 84 局复盘，使用仓库自带的 V1 风险表。
+**看一局。** 同桌观察四个 Rubis 变体，按回车逐步看换牌和出牌。
 
 ```bash
-python -m unittest discover -s tests -p test_rubis_variants.py -v
+python -m hearts.evaluation --mode fixed_deals --count 1 --seed 42 --strategies moon mad_rubis greedy_rubis anti_moon_rubis --display all --step
 ```
 
-**理解评分。** 先读 [V1 的一手牌怎么算](../hearts/strategies/rubis_v1/V1.md#一手牌怎么算)，分清换牌的缺色机会 $V$ 和出牌的剩牌风险 $V_E$。再看各策略改变哪一步。六种策略如何构成对阵表、怎样研究权重，另见 [Rubis V2 的 E04 设计](../hearts/strategies/rubis_v2/E04.md)。
+**复算牌例。** 第一组测试核对 Moon 三个换牌方向的候选筛选、极端手牌、出牌切换。第二组复盘旧版 V1 变体，包含 Anti-Moon 第 84 局。
+
+```bash
+python -m unittest tests.test_rubis_variants.MoonTests -v
+python -m unittest discover -s tests -p test_e04_opponents.py -v
+```
+
+**理解评分。** 先读 [V1 的一手牌怎么算](../hearts/strategies/rubis_v1/V1.md#一手牌怎么算)，分清换牌的缺色机会 $V$ 和出牌的剩牌风险 $V_E$。再看各策略改变哪一步。最初六种策略如何构成对阵表、怎样研究权重，另见 [E04 实验设计](../hearts/evaluation/experiments/E04.md)。
 
 ## Rubis V1
 
 V1 已具备 Passing、Deal Memory 与 Playing 普通避分策略。它使用 E01 的预聚合风险表，并在每次非强制出牌决策时根据自己的 Memory 抽取 256 组符合已知信息的假想牌位，选择当前墩与剩余手牌期望罚分之和最小的合法牌。
 
 ```bash
-python -m pip install -e ".[research]"
 python -m hearts.evaluation --mode fixed_deals --count 4 --seed 42 --strategies rubis_v1 random random random
 python -m hearts.evaluation --mode fixed_deals --count 1 --strategies rubis_v1 rubis_v1 rubis_v1 rubis_v1 --display seat0 --step
 ```
 
-策略默认读取 `hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/` 下的两个 NPZ 风险表。已有 E01 原始数据时，可分别执行以下命令重新生成它们。
-
-```bash
-python -m hearts.strategies.rubis_v1.passing_risk hearts/strategies/rubis_v1/results/e01_seed42
-python -m hearts.strategies.rubis_v1.playing_risk hearts/strategies/rubis_v1/results/e01_seed42
-```
-
-在 Python 中使用 `hearts.strategies.rubis_v1.API.create_strategy` 接入同一套 Game 与 Evaluation 接口。把 `rubis_v1` 换成上表的目录名即可使用其他策略。V1 的完整评价公式、固定 Reduction 和参数见 [V1.md](../hearts/strategies/rubis_v1/V1.md)，生成记录见 [Experiments.md](../hearts/strategies/rubis_v1/Experiments.md)。V1 和四个衍生策略按标准 Hearts 规则设计，共用上述两份风险表。
+默认风险表随仓库提供，详见 [V1 使用说明](../hearts/strategies/rubis_v1/README.md)、[评分公式](../hearts/strategies/rubis_v1/V1.md)和 [E01、E02](../hearts/strategies/rubis_v1/Experiments.md)。V1.5、V1.6 及其变体（含 `cypher`）还会读取 [V1.5 冻结快照](../hearts/strategies/rubis_v1_5/frozen/)。各版 Rubis 按标准规则设计。
 
 ## Python 接口
 
-运行一场完整 Game。
+使用[策略注册表](../hearts/strategies/__init__.py)按 ID 取工厂。每个座位创建一个实例，在同一副牌内持续使用该实例。下例运行一场完整 Game。
 
 ```python
 from hearts.core.game import Game
 from hearts.core.rules import RuleSet
-from hearts.strategies.random.API import create_strategy
+from hearts.strategies import strategy_factory
 
-strategies = [create_strategy(seed=seat) for seat in range(4)]
+ids = ("win7", "random", "win7", "random")
+strategies = [strategy_factory(name)(seed=seat) for seat, name in enumerate(ids)]
 game = Game(strategies, ruleset=RuleSet.standard(), seed=42)
 result = game.run()
 print(result.final_scores, result.winners)
@@ -134,6 +130,7 @@ game.history.export_json("game.json")
 
 ```python
 from hearts.evaluation import Evaluation, EvaluationConfig, EvaluationMode, StrategySpec
+from hearts.strategies.random.API import create_strategy
 
 config = EvaluationConfig(
     mode=EvaluationMode.FIRST_TO_100,
@@ -150,31 +147,15 @@ result.export_json("experiment.json")
 
 ## 代码结构
 
-```text
-hearts/
-├── core/                  游戏环境与规则
-│   ├── card.py, deck.py, hand.py
-│   ├── player.py, state.py, results.py
-│   ├── rules.py, rulesets/standard.json
-│   ├── passing.py, trick.py, play.py
-│   ├── deal.py, game.py
-│   └── observation.py, history.py
-├── strategies/            各策略的独立实现
-│   ├── random/API.py      Random Strategy 与创建工厂
-│   ├── rubis_v1/          Rubis V1、记牌、风险计算及研究记录
-│   ├── moon/              主动射月
-│   ├── mad_rubis_v1/      偶尔随机换牌或出牌
-│   ├── greedy_rubis_v1/   只看本墩罚分
-│   ├── anti_moon_rubis/   先争取一张红心
-│   └── rubis_v2/          对局统计、策略池与权重研究
-└── evaluation/            实验组织与结果展示
-    ├── evaluation.py      实验配置、运行、统计和 JSON 导出
-    ├── display.py         终端实时展示及座位视角
-    └── __main__.py        命令行入口
-tests/                     规则、信息隔离、复现、评价及显示测试
-Research/                  研究设想、问题、实验、学习笔记和讨论记录
-└── Ideas/                 项目设计记录、架构图和研究假设
-```
+| 模块 | 入口与职责 |
+| --- | --- |
+| [Core](../hearts/core/) | 牌、规则、换牌、出牌、结算和观测 |
+| [Strategies](../hearts/strategies/__init__.py) | 策略注册与工厂。变体可共用实现 |
+| [Evaluation](../hearts/evaluation/) | 同牌轮座、统计、终端展示和 JSON 导出 |
+| [Web](../hearts/web/README.md) | 人机对局、AI 观战与本地回放 |
+| [Integration](../integration/README.md) | 外部游戏的发布清单和接入示例 |
+| [Research](../Research/README.md) | 问题、设计依据、实验结论与局限 |
+| [Tests](../tests/) | 用 `python -m unittest discover -s tests` 运行测试 |
 
 ### 模块如何协作
 
@@ -184,10 +165,16 @@ Research/                  研究设想、问题、实验、学习笔记和讨�
 4. Core 通过统一 RuleSet 校验和执行动作，完成出牌、胜墩与计分。
 5. Evaluation 汇总 Core 的结果。启用终端显示时，`display.py` 在游戏运行过程中通过 `DealObserver` 接收不可变的状态快照和指定座位的观察，并输出相应信息。
 
-新的 Strategy 在独立目录内提供 `create_strategy(seed=..., **parameters)`，并实现 `choose_pass(observation)`、`choose_play(observation)` 和 `choose_settlement(observation)`。策略通过不可变的 `PrivateObservation` 接收合法可见信息，并自行管理随机数、模型及内部记忆。
+独立策略通常在各自的 `API.py` 中提供 `create_strategy(seed=..., **parameters)`，并实现 `choose_pass(observation)`、`choose_play(observation)` 和 `choose_settlement(observation)`。策略通过不可变的 `PrivateObservation` 接收合法可见信息，并自行管理随机数、模型及内部记忆。
 
 详细设计见 [Hearts 设计记录](../Research/Ideas/Design.md) 和 [架构图](../Research/Ideas/Infrastructure.svg)。研究问题、实验和讨论见[研究索引](../Research/README.md)。
 
 ## 本地 Web 牌桌
 
 在项目根目录运行 `python -m hearts.web`，访问 `http://127.0.0.1:8765`。支持人机对战、AI 观战、视角切换及真实对局复盘。详见 [Hearts Arena 使用说明](../hearts/web/README.md)。
+
+## 新增策略
+
+1. 在 `hearts/strategies/<id>/` 放置 `__init__.py`、`API.py` 和策略说明。工厂 `create_strategy(seed=None, **parameters)` 每次返回独立实例，实现 `choose_pass`、`choose_play` 和 `choose_settlement`。可参考 [Mad Rubis](../hearts/strategies/mad_rubis/Design.md)。
+2. 在[策略注册表](../hearts/strategies/__init__.py)将目录名映射为显示名。无需 Rubis 表的策略加入 `TABLE_FREE_STRATEGIES`，使用 V1.5 快照的策略加入 `V15_TABLE_STRATEGIES`。需要独立资源时，检查打包清单和网页可用性判断。
+3. 更新上方策略对照表、[目录测试](../tests/test_strategy_catalog.py)和[网页测试](../tests/test_web.py)。用固定种子验证每个座位只使用自己的可见信息，完成一副合法对局。对外发布另按[接入说明](../integration/README.md)办理。

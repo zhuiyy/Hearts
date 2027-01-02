@@ -15,9 +15,10 @@ from hearts.core.player import Player, PlayerState
 from hearts.core.results import rank_scores
 from ..random.API import RandomStrategy
 from ..rubis_v1.memory import CARDS
-from ..rubis_v2 import e05, e05_analysis
+from hearts.evaluation.experiments.archive import matches_snapshot
+from hearts.evaluation.experiments.e05 import analysis as e05_analysis, collect as e05
 from ..win7.API import Win7Strategy
-from .API import DEFENCE_BONUS, lone_collector
+from .API import lone_collector
 from .tournament import (BASELINE, FIXED, HERE, OPPONENTS, ROOT, RULES, SEED,
                          baseline_available, config, deck_seed, path_for, previous_rows, read)
 
@@ -62,8 +63,10 @@ def verify(row, opponent, order, b, n):
                 if plain != acted:
                     if p1 <= p0:
                         raise ValueError("bonus did not prefer the substituted action")
-                    h = sum(26 <= x < 39 for x in cards) if winner == seat else 0
-                    changes.append((seat, t, plain, acted, p0, p1, h))
+                    hearts = sum(26 <= x < 39 for x in cards)
+                    own = hearts if winner == seat else 0
+                    split = hearts > 0 and winner != lone_collector(obs)
+                    changes.append((seat, t, plain, acted, p0, p1, own, split))
             Play.execute(deal.state, RULES, seat, CARDS[k])
         if trick.winner != winner:
             raise ValueError("incorrect trick winner")
@@ -122,8 +125,9 @@ def collect(root, opponent, blocks):
                     if row["moon"] is not None:
                         count["moon_"+order[row["moon"]]] += 1
                     for action in changed:
-                        count["one_heart"] += action[-1] == 1
-                        count["multiple"] += action[-1] > 1
+                        count["one_heart"] += action[-2] == 1
+                        count["multiple"] += action[-2] > 1
+                        count["breaks"] += action[-1]
                         forks.append([opponent, b, n, layout, rot, *action])
                     if old is not None:
                         source = baseline[n-1]
@@ -185,6 +189,8 @@ def compare_defence(root, opponent, blocks, output):
     """Compare both V1.6 policies on the same fixed decks, distinct from the V1.5 control."""
     counts = Counter()
     cases = []
+    gifts = []
+    gap_by_action = Counter()
     fields = ("raw", "score", "opponent_score", "gap", "opponent_moon_per_table")
     # Collapse repeated layouts and rotations before estimating paired uncertainty.
     deltas = np.zeros((blocks, FIXED, len(fields)))
@@ -216,6 +222,28 @@ def compare_defence(root, opponent, blocks, output):
                             raise ValueError(f"unexpected first divergence: {key}")
                         fork = (t, seat, left[j], right[j])
                         counts["different_deals"] += 1
+                        # Only the first divergence shares a decision context across versions.
+                        plain = next(e[2] for e in after["defence"] if e[:2] == [seat, t])
+                        gap = diff[1, 1]-diff[0, 1]
+                        if j > 1 and not 26 <= left[j] < 39 and 26 <= right[j] < 39:
+                            collector = next(tr[-1] for tr in before["tricks"][:t-1]
+                                             if 49 in tr[1:5])
+                            old_split = left[-1] != collector and any(26 <= c < 39 for c in left[1:5])
+                            new_split = right[-1] != collector
+                            cost = after["scores"][seat] - before["scores"][seat]
+                            counts["first_gift"] += 1
+                            counts["gift_split"] += new_split
+                            counts["gift_already_split"] += new_split and old_split
+                            counts["gift_stopped_moon"] += new_split and old != "-"
+                            gap_by_action["first_gift"] += gap
+                            gifts.append((*key, order, *fork, collector, right[-1], old_split,
+                                          new_split, old, new, cost, gap))
+                        elif right[j] == plain:
+                            counts["return_to_base"] += 1
+                            gap_by_action["return_to_base"] += gap
+                        else:
+                            counts["other"] += 1
+                            gap_by_action["other"] += gap
                         break
                     if old != "-" or new != "-":
                         cases.append((*key, order, old, new, before["moon"], after["moon"], *fork))
@@ -224,37 +252,52 @@ def compare_defence(root, opponent, blocks, output):
         writer.writerow(("opponent block deal layout rotation seats old_side new_side old_shooter "
                          "new_shooter first_trick first_seat old_card new_card").split())
         writer.writerows(cases)
+    with (output / f"{opponent}_gifts.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(("opponent block deal layout rotation seats trick seat old_card new_card "
+                         "collector winner old_split new_split old_moon new_moon "
+                         "giver_score_delta gap_delta").split())
+        writer.writerows(gifts)
     paired = deltas.reshape(-1, len(fields)) / (len(e05.LAYOUTS)*4)
     strata = np.arange(len(paired)) % 4
-    return dict(totals=counts, change={k: e05_analysis.estimate(x, strata)
-                                      for k, x in zip(fields, paired.T, strict=True)})
+    size = blocks * FIXED * len(e05.LAYOUTS) * 4
+    return dict(totals=counts, gap_contribution={k: v/size for k, v in gap_by_action.items()},
+                change={k: e05_analysis.estimate(x, strata)
+                        for k, x in zip(fields, paired.T, strict=True)})
 
 
 def run(root, blocks, opponents, output):
-    if json.loads((root / "config.json").read_text(encoding="utf-8")) != json.loads(json.dumps(config())):
+    saved = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    previous = root.resolve() == BASELINE.resolve() and baseline_available(for_analysis=True)
+    if not previous and not matches_snapshot(saved, json.loads(json.dumps(config()))):
         raise ValueError("policy snapshot or environment changed")
     if len({deck_seed(b, n) for b in range(1, blocks+1) for n in range(1, FIXED+1)}) != blocks*FIXED:
         raise ValueError("repeated deck seed")
+    if output.resolve() == (HERE / "data" / BASELINE.name).resolve():
+        raise ValueError("use a separate directory for new summaries")
     output.mkdir(parents=True, exist_ok=True)
     for opp in opponents:
         h, g, old, count, games, forks = collect(root, opp, blocks)
         report = dict(seed=SEED, blocks=blocks, fixed=FIXED, opponent=opp,
-                      defence={"event": "own_hearts >= 1", "bonus": DEFENCE_BONUS},
+                      defence=saved["defence"],
                       totals=count, layouts=summary(h, g, old))
-        if baseline_available() and all(path_for(BASELINE, opp, b, n, layout, r).exists()
-                                        for b in range(1, blocks+1) for n in range(1, FIXED+1)
-                                        for layout in e05.LAYOUTS for r in range(4)):
-            report["vs_exact_one_2"] = compare_defence(root, opp, blocks, output)
+        if not previous and baseline_available(for_analysis=True) and all(
+            path_for(BASELINE, opp, b, n, layout, r).exists()
+            for b in range(1, blocks+1) for n in range(1, FIXED+1)
+            for layout in e05.LAYOUTS for r in range(4)
+        ):
+            report["vs_own_heart_4"] = compare_defence(root, opp, blocks, output)
         if forks:
+            observed = count["one_heart"] + count["multiple"] if previous else count["breaks"]
             report["changed_action_rates"] = {
-                "original_estimate": float(np.mean([r[-3] for r in forks])),
-                "chosen_estimate": float(np.mean([r[-2] for r in forks])),
-                "chosen_observed": (count["one_heart"]+count["multiple"])/len(forks),
+                "original_estimate": float(np.mean([r[-4] for r in forks])),
+                "chosen_estimate": float(np.mean([r[-3] for r in forks])),
+                "chosen_observed": observed/len(forks),
             }
         (output / f"{opp}.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
         for name, header, rows in (
             ("games", "opponent block layout rotation seats length score0 score1 score2 score3 rank0 rank1 rank2 rank3", games),
-            ("changes", "opponent block deal layout rotation seat trick original played p_original p_played hearts", forks)
+            ("changes", "opponent block deal layout rotation seat trick original played p_original p_played hearts split", forks)
         ):
             with (output / f"{opp}_{name}.csv").open("w", encoding="utf-8", newline="") as f:
                 writer = csv.writer(f)
@@ -266,8 +309,9 @@ def run(root, blocks, opponents, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=ROOT)
-    parser.add_argument("--output", type=Path, default=HERE / "data" / "any_heart_4")
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--blocks", type=int, default=4)
     parser.add_argument("--opponents", nargs="+", choices=OPPONENTS, default=list(OPPONENTS))
     args = parser.parse_args()
-    run(args.input, args.blocks, args.opponents, args.output)
+    output = args.output or HERE / "data" / args.input.name
+    run(args.input, args.blocks, args.opponents, output)

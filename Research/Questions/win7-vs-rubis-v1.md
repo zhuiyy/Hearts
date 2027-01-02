@@ -2,7 +2,7 @@
 
 ## 2026-12-25 先验证策略，再比较强弱
 
-起初想从公开资料复现 Windows 7 Hearts。拿到 `HeartsAI.md` 与 `hearts-ai.js` 后，改用提供的 JS 作为换牌和出牌依据。先接入独立的 [win7 基础策略](../../hearts/strategies/win7/Design.md)，重新开始 [Rubis V2 的对阵研究](../../hearts/strategies/rubis_v2/Design.md)。是否改换牌、普通避分或防射月，等对阵证据再定。
+起初想从公开资料复现 Windows 7 Hearts。拿到 `HeartsAI.md` 与 `hearts-ai.js` 后，改用提供的 JS 作为换牌和出牌依据。先接入独立的 [win7 基础策略](../../hearts/strategies/win7/Design.md)，重新开始 [Rubis V2 的对阵研究](../../hearts/evaluation/experiments/Design.md)。是否改换牌、普通避分或防射月，等对阵证据再定。
 
 用户提出让机器人把大家都当真人。原版只有真人独得罚分时才触发特殊防守，纯电脑局会失去这个分支。现在[三名对手都能触发](../../hearts/strategies/win7/dir.md)，但必须由同一名对手独得本手全部已结算罚分。这样不会偏袒特定座位，也不会在两人已分摊罚分后继续防射月。
 
@@ -30,21 +30,21 @@ python -m hearts.evaluation --mode fixed_deals --count 16 --seed 42 --strategies
 
 每行是同一副牌轮座四次、每种策略各两个座位的均值。16 局无人射月。V1 每座平均少拿 0.50 分，两种策略各有两副表现较好。只有四副独立牌，每个换牌方向只有一副，牌型与方向的影响无法拆开。尚不能判断哪种策略普遍更强，也没有整场胜率数据。
 
-[问题索引](README.md) · [E04 原六策略实验](../../hearts/strategies/rubis_v2/E04.md)
+[问题索引](README.md) · [E04 原六策略实验](../../hearts/evaluation/experiments/E04.md)
 
 ## 2026-12-25 正式比较与复盘
 
-用户希望仔细比较两套策略的强弱，确认先分析实现、评测多种同桌布局并查找差距来源，保留可复现实验和数据，暂不改动任何策略。沿用上文的三家真人改编和默认 V1。完整指标、推断方法、案例与运行命令见 [E05 报告](../../hearts/strategies/rubis_v2/E05.md)。
+用户希望仔细比较两套策略的强弱，确认先分析实现、评测多种同桌布局并查找差距来源，保留可复现实验和数据，暂不改动任何策略。沿用上文的三家真人改编和默认 V1。完整指标、推断方法、案例与局限见 [E05 报告](../../hearts/evaluation/experiments/E05.md)。
 
-**实验选择。** 四副牌的试跑无法估计整场胜率，也不足以确定平均分顺序。普通命令行 32 手计时约 45 秒。为保留默认采样并减少相同手牌的重复计算，本次[采集脚本](../../hearts/strategies/rubis_v2/e05.py)按初始种子 20261225 派生独立的换牌和出牌种子，缓存完全相同的换牌输入。选取 60 组牌序的前 12 手，共 720 副独立牌、11,520 手固定样本。同期完成 960 场百分制比赛，按原始牌或整条牌序进行[配对统计](../../hearts/strategies/rubis_v2/e05_analysis.py)。脚本复核了固定面板和整场合计 12,271 条不重复的对局记录。
+**实验选择。** 四副牌的试跑无法估计整场胜率，也不足以确定平均分顺序。为保留默认采样并减少相同手牌的重复计算，本次[采集脚本](../../hearts/evaluation/experiments/e05/collect.py)按初始种子 20261225 派生独立的换牌和出牌种子，缓存完全相同的换牌输入。选取 60 组牌序的前 12 手，共 720 副独立牌、11,520 手固定样本。同期完成 960 场百分制比赛，按原始牌或整条牌序进行[配对统计](../../hearts/evaluation/experiments/e05/analysis.py)。脚本复核了固定面板和整场合计 12,271 条不重复的对局记录。
 
 **结果改变了什么判断。** 早期对坐四副牌是 V1 少拿 0.50 分。扩大样本后，对坐变成 Win7 少拿 0.36 分，区间仍跨零。相邻时 Win7 少拿 0.51 分。桌上有三家 V1 时 V1 少拿 0.49 分，三家 Win7 时 Win7 少拿 1.03 分。只有最后一组的整场胜率差在多重校正后明确，Win7 每座 28.75%，V1 为 15.83%。同一策略与谁同桌很重要，简单排名会掩盖这一点。
 
-**从结果追到决策。** 前 20 组提示 V1 少吃红心却多吃 ♠Q。随后对三家 Win7 的全部 540 副有换牌样本追加[阶段替换](../../hearts/strategies/rubis_v2/e05_cross.py)。固定出牌，两种出牌策略都受益于 V1 换牌，暂不支持先推翻换牌的思路。固定 V1 换牌，V1 出牌比 Win7 多拿 1.13 分。V1 选择的特定非黑桃领牌中，预计吃到 ♠Q 约 10 次，实际 299 次。再[仅换第一次符合条件的领牌](../../hearts/strategies/rubis_v2/e05_diagnosis.py)，每手平均改善 0.535 分。第 2 组第 2 手把 ♦Q 换成 ♦2，由 16 分降到 2 分。同组第 9 手把 ♣K 换成 ♠2 却由 0 分变 14 分。直接照搬选牌规则有代价。
+**从结果追到决策。** 前 20 组提示 V1 少吃红心却多吃 ♠Q。随后对三家 Win7 的全部 540 副有换牌样本追加[阶段替换](../../hearts/evaluation/experiments/e05/cross.py)。固定出牌，两种出牌策略都受益于 V1 换牌，暂不支持先推翻换牌的思路。固定 V1 换牌，V1 出牌比 Win7 多拿 1.13 分。V1 选择的特定非黑桃领牌中，预计吃到 ♠Q 约 10 次，实际 299 次。再[仅换第一次符合条件的领牌](../../hearts/evaluation/experiments/e05/diagnosis.py)，每手平均改善 0.535 分。第 2 组第 2 手把 ♦Q 换成 ♦2，由 16 分降到 2 分。同组第 9 手把 ♣K 换成 ♠2 却由 0 分变 14 分。直接照搬选牌规则有代价。
 
-**保留问题。** 追加分析与主实验共用样本。预测差距可能来自牌位假设和实际对手行为，尚未分离各项贡献。没有单独测量防射月开关的作用，也没有对射月意图作主观标注。建议在新种子和不同对手中先检验 ♠Q 未现时的领牌风险，检查是否仍能保留避红心优势。这是[候选研究方向](../../hearts/strategies/rubis_v2/Design.md)，没有决定或实施 V2 改动。
+**保留问题。** 追加分析与主实验共用样本。预测差距可能来自牌位假设和实际对手行为，尚未分离各项贡献。没有单独测量防射月开关的作用，也没有对射月意图作主观标注。建议在新种子和不同对手中先检验 ♠Q 未现时的领牌风险，检查是否仍能保留避红心优势。这是[候选研究方向](../../hearts/evaluation/experiments/Design.md)，没有决定或实施 V2 改动。
 
-[评测配置与文件哈希](../../hearts/strategies/rubis_v2/results/e05_seed20261225/config.json) · [主结果](../../hearts/strategies/rubis_v2/results/e05_seed20261225/summary.json) · [阶段对照](../../hearts/strategies/rubis_v2/results/e05_seed20261225/cross.json) · [出牌诊断](../../hearts/strategies/rubis_v2/results/e05_seed20261225/diagnosis.json) · [实验索引](../Experiments/README.md)
+[阶段对照](../../hearts/evaluation/experiments/e05/cross.py) · [领牌复盘](../../hearts/evaluation/experiments/e05/diagnosis.py) · [样本与核验](../../hearts/evaluation/experiments/E05.md#样本与核验)
 
 ## 2026-12-25 同牌改用 V1.5 后，为什么还会被射月
 

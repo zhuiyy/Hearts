@@ -1,4 +1,4 @@
-"""V1.6 on the E05 deal panel. Each deal starts with fresh strategy instances."""
+"""Historical V1.6 A on the E05 deal panel, before B2.1."""
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -20,39 +20,53 @@ from ..rubis_v1.sampling import sample_allocations
 from ..rubis_v1_5 import vs_win7 as previous
 from ..rubis_v1_5.API import RubisV15
 from ..rubis_v1_5.playing import world
-from ..rubis_v2 import e05
+from hearts.evaluation.experiments.archive import matches_snapshot
+from hearts.evaluation.experiments.e05 import collect as e05
 from ..win7.API import Win7Strategy
 from .API import DEFENCE_BONUS, RubisV16, DefenceScore, lone_collector
 
 HERE = Path(__file__).parent
-BASELINE = HERE / "results" / "panel"
-ROOT = HERE / "results" / "any_heart_4"
+BASELINE = HERE / "results" / "any_heart_4"
+ROOT = HERE / "results" / "break_moon_4"
+DEFENCE_EVENT = "winner != collector and hearts >= 1"
 SEED, FIXED, PARAMS = previous.SEED, previous.FIXED, previous.PARAMETERS
 OPPONENTS = ("win7", "v15", "random")
 RULES = RuleSet.standard()
+V16_A = partial(RubisV16, keep_max=False)
 
 
 def config():
     cfg = previous.configuration()
     cfg.update(strategy="rubis_v1_6", opponents=OPPONENTS,
-               defence={"event": "own_hearts >= 1", "bonus": DEFENCE_BONUS})
+               defence={"event": DEFENCE_EVENT, "bonus": DEFENCE_BONUS})
     for p in (Path(__file__), HERE / "API.py", HERE.parent / "random/API.py"):
         cfg["sha256"][p.relative_to(HERE.parents[1]).as_posix()] = sha256(p.read_bytes()).hexdigest()
     return cfg
 
 
-def baseline_available():
-    """Accept only the original exact-one panel from f65badf with identical dependencies."""
+def matches_panel(saved):
+    """Read-only compatibility for reviewed A panels. Collection needs exact equality."""
+    return matches_snapshot(saved, json.loads(json.dumps(config())))
+
+
+def _baseline_config():
+    """Pin the previous own-heart policy and its collector before the scoring change."""
+    expected = config()
+    expected["defence"] = {"event": "own_hearts >= 1", "bonus": 4}
+    expected["sha256"].update({
+        "strategies/rubis_v1_6/API.py": "0fd2da3a6ca3dbec4ec19dfc24d2082ff887fb86b99b0f918c484d1d6656cd98",
+        "strategies/rubis_v1_6/tournament.py": "a2b73e795085a7c6ec3828cf3817559c8af91ff73ac823eb231eb826b3ffec25",
+    })
+    return json.loads(json.dumps(expected))
+
+
+def baseline_available(*, for_analysis=False):
     marker = BASELINE / "config.json"
     if not marker.exists():
         return False
-    expected = config()
-    del expected["defence"]
-    expected["sha256"].update({
-        "strategies/rubis_v1_6/API.py": "a33e4f3b418bc4db70e7b1bdc946febd878c7c0cbbb25550c02a6eea1de52fd8",
-        "strategies/rubis_v1_6/tournament.py": "ab63e75f13391eed3be933f63bd610d579fe203eae99f73befd64c321c6894e9",
-    })
-    return json.loads(marker.read_text(encoding="utf-8")) == json.loads(json.dumps(expected))
+    saved = json.loads(marker.read_text(encoding="utf-8"))
+    expected = _baseline_config()
+    return matches_snapshot(saved, expected) if for_analysis else saved == expected
 
 
 def deck_seed(block, n):
@@ -69,7 +83,7 @@ class PairedPlayer(e05.PairedRubis):
         self.agent = policy(seed=e05.stream_seed(SEED, block, n, seat, "play", rotation), **PARAMS)
 
 
-def make_deal(opponent, block, n, layout, rot, passes):
+def make_deal(opponent, block, n, layout, rot, passes, *, rubis=V16_A):
     order = e05.seats(layout, rot)
     agents = []
     for i, kind in enumerate(order):
@@ -78,7 +92,7 @@ def make_deal(opponent, block, n, layout, rot, passes):
         elif kind == "W" and opponent == "random":
             agent = RandomStrategy(e05.stream_seed(SEED, block, n, i, "random"))
         else:
-            policy = partial(RubisV16, own_only=True) if kind == "R" else RubisV15
+            policy = rubis if kind == "R" else RubisV15
             agent = PairedPlayer(policy, block, n, i, rot, passes)
         agents.append(agent)
     deal = Deal([Player(PlayerState(i), a) for i, a in enumerate(agents)], RULES, deck_seed(block, n), n)
@@ -115,7 +129,7 @@ def score_action(agent, obs):
     if scores and isinstance(scores[0], DefenceScore):
         plain = min(scores, key=lambda s: (s.current_risk+s.remaining_risk, CARD_INDEX[s.card]))
         event = [obs.seat, len(obs.public.tricks), CARD_INDEX[plain.card], CARD_INDEX[card],
-                 plain.any_heart_probability, scores[0].any_heart_probability]
+                 plain.break_probability, scores[0].break_probability]
     return card, event
 
 
@@ -124,7 +138,7 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
     events, prefix = [], ()
     expected = None
     row = None
-    if archive == "exact_one":
+    if archive == "own_heart":
         source = path_for(BASELINE, opponent, block, n, layout, rot)
         if source.exists():
             row = read(source)
@@ -137,6 +151,7 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
         if (deal.state.seed, n, sent) != (row["seed"], row["number"], row["passes"]):
             raise ValueError("archived deal or pass mismatch")
         expected = [x for tr in row["tricks"] for x in tr[1:5]]
+        prior_events = iter(row.get("defence", ()))
     for i in range(52):
         seat = deal.state.current_seat
         obs = deal.get_observation(seat)
@@ -150,7 +165,7 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
             if expected is not None and not active:
                 advance(agent, obs)
                 card = CARDS[expected[i]]
-            elif memo is None:
+            elif memo is None or (expected is not None and archive == "own_heart"):
                 card, event = score_action(agent, obs)
             else:
                 # A shared cache is scoped to ONE deck and rotation, with all four
@@ -166,6 +181,18 @@ def play(opponent, block, n, layout, rot, passes, memo=None, archive=False):
                     agent._rng.setstate(state)
             if event:
                 events.append(event)
+                if expected is not None and archive == "own_heart":
+                    scores = agent.last_scores
+                    prior = min(scores, key=lambda s: (
+                        s.current_risk + s.remaining_risk - 4 * s.any_heart_probability,
+                        CARD_INDEX[s.card],
+                    ))
+                    plain = next(s for s in scores if CARD_INDEX[s.card] == event[2])
+                    if next(prior_events, None) != [
+                        seat, event[1], event[2], CARD_INDEX[prior.card],
+                        plain.any_heart_probability, prior.any_heart_probability,
+                    ]:
+                        raise ValueError("archived own-heart decision mismatch")
         k = CARD_INDEX[card]
         if expected is not None and expected[i] != k:
             expected = None
@@ -227,19 +254,25 @@ def pending(root, opponents, blocks, archive):
 def run(root, opponents, blocks, workers, archive=True):
     if min(workers, blocks) < 1:
         raise ValueError("positive workers and blocks required")
-    if archive and baseline_available():
-        archive = "exact_one"
+    # Only read a verified prefix. The new panel always requires its own exact config.
+    if archive and baseline_available(for_analysis=True):
+        archive = "own_heart"
     elif archive and "win7" in opponents:
         meta = previous.ROOT / "config.json"
         archive = meta.exists() and json.loads(meta.read_text(encoding="utf-8")) == json.loads(
             json.dumps(previous.configuration()))
-    for opp in opponents:
-        (root / opp).mkdir(parents=True, exist_ok=True)
     marker = root / "config.json"
     settings = json.dumps(config(), indent=2)
+    if root.resolve() == BASELINE.resolve():
+        raise ValueError("the archived panel is read-only")
     if marker.exists() and marker.read_text(encoding="utf-8") != settings:
         raise ValueError("configuration changed, use a new directory")
-    marker.write_text(settings, encoding="utf-8")
+    if not marker.exists() and root.is_dir() and any(root.iterdir()):
+        raise ValueError("missing configuration, use a new directory")
+    for opp in opponents:
+        (root / opp).mkdir(parents=True, exist_ok=True)
+    if not marker.exists():
+        marker.write_text(settings, encoding="utf-8")
     start = perf_counter()
     with ProcessPoolExecutor(workers) as pool:
         while jobs := pending(root, opponents, blocks, archive):

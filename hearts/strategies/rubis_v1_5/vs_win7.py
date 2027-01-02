@@ -13,7 +13,7 @@ from hearts.core.deal import Deal
 from hearts.core.game import Game
 from hearts.core.player import Player, PlayerState
 from hearts.core.rules import RuleSet
-from ..rubis_v2 import e05
+from hearts.evaluation.experiments.e05 import collect as e05
 from ..win7.API import Win7Strategy
 from .API import DEFAULT_DIRECTORY, RubisV15
 

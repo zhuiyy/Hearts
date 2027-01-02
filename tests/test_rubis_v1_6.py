@@ -326,6 +326,28 @@ class RubisV16Tests(unittest.TestCase):
         self.assertEqual(agent.choose_play(obs), CARDS[35])
         self.assertEqual(agent.last_scores[0].break_probability, 1)
 
+    @unittest.skipUnless(find_spec("scipy"), "historical replay requires SciPy")
+    def test_historical_b21_collector_must_beat_all_forced_replies(self):
+        from hearts.strategies.rubis_v1_6.experiments.check_b21 import _collector_can_win
+
+        # Two cards left. Seat 2 can beat the ten with the jack, but 3 must follow king.
+        obs = last_seat()
+        trick = TrickRecord(0, (CardPlay(0, CARDS[8]),))
+        obs = replace(obs, seat=1, public=replace(obs.public, tricks=(trick,)))
+        memory = DealMemory()
+        memory.remaining_counts = [1, 2, 2, 2]
+        memory.possible_owners = [0] * 52
+        for seat, cards in enumerate(((13,), (28, 38), (9, 14), (11, 15))):
+            for card in cards:
+                memory.possible_owners[card] = 1 << seat
+        self.assertFalse(_collector_can_win(obs, memory, 2))
+        self.assertTrue(_collector_can_win(obs, memory, 3))
+        # If the king might instead be with seat 0, seat 3 could be void.
+        memory.possible_owners[11] |= 1 << 0
+        self.assertFalse(_collector_can_win(obs, memory, 2))
+        memory.possible_owners[13] |= 1 << 3
+        self.assertTrue(_collector_can_win(obs, memory, 2))
+
     def test_keep_max_does_not_switch_from_a_non_heart(self):
         obs = position(17517452013579390562, 11,
                        [[34, 33, 25], [51, 37, 4], [6, 20, 23], [49, 32, 21]],

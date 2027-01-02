@@ -4,15 +4,18 @@
 
 ## 启动
 
-在 VS Code 打开 `D:\projects\github\Hearts`（包含 `pyproject.toml`）。在该目录的 PowerShell 终端运行：
+在仓库根目录（含 `pyproject.toml`）打开终端。首次运行时安装对局依赖。
 
 ```powershell
+python -m pip install -e ".[play]"
 python -m hearts.web
 ```
 
 浏览器访问 `http://127.0.0.1:8765`。服务只绑定本机，按 `Ctrl+C` 停止。端口占用时使用 `python -m hearts.web --port 8766`。
 
-可选择 Human、Random、Win7、[老衲](../strategies/learner/README.md)、Rubis V1、V1.5、[V1.6](../strategies/rubis_v1_6/README.md)、Moon、Mad Rubis V1、Greedy Rubis V1 和 Anti-Moon Rubis。各策略怎么选牌见[策略对照](../../docs/Usage.zh-CN.md#策略对照)。老衲需要 NumPy 和随包提供的模型权重。Rubis 系列需要 NumPy 和 V1 的两份风险表。若显示不可用，检查 `python -m pip install -e ".[research]"` 以及 V1 的 `results/e01_seed42/summary_001000000` 中两份 NPZ 文件。V1.5 与 V1.6 还需要 `rubis_v1_5/frozen/` 中的两张表和来源清单。Win7、Random 和 Human 不依赖额外的 Python 库。
+人机对战使用一个 Human 槽位。AI 观战可在[策略目录](../../docs/Usage.zh-CN.md#策略对照)中自由选取四个 AI。[Mad Rubis](../strategies/mad_rubis/Design.md)、[Greedy Rubis](../strategies/greedy_rubis/Design.md)、[Anti-Moon Rubis](../strategies/anti_moon_rubis/Design.md) 和 [Moon](../strategies/moon/Design.md) 均基于 Rubis V1.6。外部游戏另用[发布清单](../../integration/README.md)。
+
+Win7、Random 和 Human 只需要标准库。[老衲](../strategies/learner/README.md)需要 NumPy 和随包提供的模型权重。Rubis 不可用时，检查当前 Python 环境中的 NumPy 和 [V1 的两张表](../strategies/rubis_v1/results/e01_seed42/summary_001000000/)。V1.5、V1.6 及其变体还需要 [V1.5 快照](../strategies/rubis_v1_5/frozen/)。
 
 ### 可选动画依赖
 
@@ -51,4 +54,4 @@ npm install --prefix hearts/web/frontend
 - `hearts/web/__main__.py`：Python 标准库本地 HTTP 入口。
 - `hearts/web/frontend/`：HTML / CSS / JavaScript 与可选 GSAP；只根据真实状态渲染，可接入未来策略。
 
-新增 AI 策略时，在[共用策略目录](../strategies/__init__.py)注册模块名和显示名，在模块的 `API.py` 提供 `create_strategy`，并核对 `session.py` 的依赖检查。网页展示 Core 可观察的动作与数据。
+网页从[共用注册表](../strategies/__init__.py)读取 ID 和显示名。新增 AI 时还需提供工厂，在 `session.py` 中核对所需资源。研究背景见[策略池与对照实验](../../Research/Experiments/README.md)。

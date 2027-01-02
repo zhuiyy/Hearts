@@ -126,9 +126,9 @@ class WebSessionTests(unittest.TestCase):
         self.assertIn(b".playing-card", get("/style.css"))
         items = json.loads(get("/api/strategies"))
         self.assertEqual({item["id"] for item in items}, {
-            "human", "random", "win7", "learner", "rubis_v1", "rubis_v1_5", "rubis_v1_6", "moon", "mad_rubis_v1",
-            "greedy_rubis_v1", "anti_moon_rubis",
-            "mad_rubis_v1_6", "anti_moon_rubis_v1_6", "moon_v1_6", "greedy_rubis_v1_6",
+            "human", "random", "win7", "learner", "rubis_v1", "rubis_v1_5", "rubis_v1_6",
+            "mad_rubis", "anti_moon_rubis", "moon", "greedy_rubis",
+            "cypher",
         })
         self.assertEqual(items, catalog())
         meta = post("/api/sessions", {"strategies": ["human", "random", "random", "random"]})
@@ -153,9 +153,23 @@ class WebSessionTests(unittest.TestCase):
         session.thread.join(45)
         self.assertEqual(session.status, "completed", session.error)
 
+    @unittest.skipUnless(any(x["id"] == "cypher" and x["available"] for x in catalog()),
+                         "Rubis tables missing")
+    def test_cypher_deal_scores(self):
+        session = Session({"strategies": ["cypher"] * 4, "seed": 42}, self.results)
+        self.addCleanup(session.cancel)
+        session.start()
+        session.thread.join(60)
+        self.assertEqual(session.status, "completed", session.error)
+        trial, = session.summary["trials"]
+        self.assertEqual(trial["deal_count"], 1)
+        stats = session.summary["statistics"]
+        self.assertEqual([s["name"] for s in stats], ["Cypher"] * 4)
+        self.assertEqual([s["performance"]["total_score"] for s in stats], list(trial["scores"]))
+
     @unittest.skipUnless(any(x["id"] == "moon" and x["available"] for x in catalog()), "Rubis tables missing")
     def test_four_rubis_variants(self):
-        roles = ["moon", "mad_rubis_v1", "greedy_rubis_v1", "anti_moon_rubis"]
+        roles = ["moon", "mad_rubis", "greedy_rubis", "anti_moon_rubis"]
         session = Session({"strategies": roles, "seed": 42}, self.results)
         session.start()
         session.thread.join(60)

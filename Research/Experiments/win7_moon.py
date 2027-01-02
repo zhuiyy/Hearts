@@ -19,8 +19,9 @@ from hearts.strategies.rubis_v1_5.API import RubisV15
 from hearts.strategies.rubis_v1_5.playing import world
 from hearts.strategies.rubis_v1_5.vs_win7 import FIXED, PARAMETERS, ROOT, SEED, configuration
 from hearts.strategies.rubis_v1_5.win7_report import matches
-from hearts.strategies.rubis_v2 import e05
-from hearts.strategies.rubis_v2.e05_analysis import RULES, estimate, replay, validate_match
+from hearts.evaluation.experiments.archive import matches_snapshot
+from hearts.evaluation.experiments.e05 import collect as e05
+from hearts.evaluation.experiments.e05.analysis import RULES, estimate, replay, validate_match
 from hearts.strategies.win7.API import Win7Strategy
 
 OUT = ROOT / "moon_audit"
@@ -47,7 +48,7 @@ class Case:
 
 def panel():
     stored = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    if stored != json.loads(json.dumps(configuration())):
+    if not matches_snapshot(stored, json.loads(json.dumps(configuration()))):
         raise ValueError("panel configuration or source hashes differ")
     for b in range(1, 5):
         games = matches(ROOT, b, True)

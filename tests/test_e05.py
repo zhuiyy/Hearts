@@ -8,12 +8,12 @@ from hearts.core.deal import Deal
 from hearts.core.player import Player, PlayerState
 from hearts.core.rules import RuleSet
 from hearts.strategies.rubis_v1.API import RubisV1
-from hearts.strategies.rubis_v2.e05 import LAYOUTS, PairedRubis, record, seats, stream_seed
-from hearts.strategies.rubis_v2.e05_analysis import (
+from hearts.evaluation.experiments.e05.collect import LAYOUTS, PairedRubis, record, seats, stream_seed
+from hearts.evaluation.experiments.e05.analysis import (
     estimate, features, holm, paired, replay, validate_match,
 )
-from hearts.strategies.rubis_v2.e05_cross import alternative
-from hearts.strategies.rubis_v2.e05_diagnosis import prepare, replace_one_lead
+from hearts.evaluation.experiments.e05.cross import alternative
+from hearts.evaluation.experiments.e05.diagnosis import prepare, replace_one_lead
 from hearts.strategies.win7.API import Win7Strategy
 
 

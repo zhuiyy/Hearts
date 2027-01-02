@@ -70,3 +70,74 @@ python -m hearts.evaluation --mode fixed_deals --count 1 --seed 42 --strategies 
 `last_scores[0]` 是实际选择。保留其他合法牌供检查，受保护的牌可能有更低的 `loss`。强制出牌时列表为空。猪前实际红桃候选的 `gift_probability` 表示有效送分概率。猪后的 `break_probability` 表示推演破月概率，`any_heart_probability` 只统计本座接红桃。
 
 从 `hearts.strategies.rubis_v1_6.API` 导入 `RubisV16`，传 `keep_max=False` 复现第三轮改进 A，传 `own_only=True` 复现第二轮只奖励本座接分。两者都不启用新版的三阶段选择。历史对战结果只适用于相应旧版本。
+
+## B2.1 缺门时保留手中最大的红桃
+
+历史对照 [B2.1](experiments/check_b21.py) 只在改进 A 开启且另有小红桃时保护最大红桃。若推演全票预测破月，还会枚举合法后手并检查剩余手牌能否分配。当前默认策略另在 ♠Q 结算后检查确定破月。
+
+## 对照实验
+
+### 方案 B 对 V1.5 和 Win7
+
+[对战程序](experiments/unanimous.py)固定比较历史方案 B 和 B2.1，按原种子 20261225 配对，未评估当前 B2。需要研究依赖和本地 `results/any_heart_4/`、`results/break_moon_4/`。每个对手各用 48 副发牌、四种布局和四次轮座。复用旧日志中尚未分歧且策略相同的动作，按原顺序推进随机流。遇到可能改牌的决策重新评分，分歧后自行续打。试跑会与完整重打逐张比较。
+
+[核验和统计](experiments/unanimous_report.py)另用 V1.5 对 Win7 的历史存档作参照。对战续跑要求配置一致，统计输出请指定新目录。首次运行示例
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.experiments.unanimous --pilot
+python -m hearts.strategies.rubis_v1_6.experiments.unanimous --workers 14 --output temp/unanimous_replay
+python -m hearts.strategies.rubis_v1_6.experiments.unanimous_report --input temp/unanimous_replay --output temp/unanimous_report
+```
+
+`deals.csv` 是固定副次配对结果，`games.csv` 是百分制终局，`summary.json` 汇总分差和区间，`records.zip` 另含各副牌谱。R 表示 V1.6，W 表示对应对手，座号从 0 起。每墩依次为首引座、四张牌、赢家。牌号按梅花、方块、红桃、黑桃各 13 张，从 0 起按 2 到 A 排列。`changes` 每项依次是从 0 起的出牌序号、座号、评分首选和实际改垫的牌。
+
+### 历史局面与对战
+
+[B2.1 局面复核](experiments/check_b21.py)只重打此前选出的 14 局。先验证 A 逐张复现，再让所有 V1.6 座位从第一墩起使用历史 B2.1。需要下述两批本地牌谱，逐局输出 JSON。详见[研究记录](../../../Research/Experiments/2026-12-25-rubis-v16.md#2026-12-27-采用-b21)。
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.experiments.check_b21
+```
+
+[第三轮](Matches.md#第三轮让第二家得分)只对阵 Win7。每场前 12 副用于单副比较，必要时补齐。百分制成绩在首次有人达到 100 分时冻结。64 场共用 4 组牌序，固定的 768 副次来自 48 副独立发牌。
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.tournament --opponents win7 --blocks 4 --no-archive --output temp/v16_a_replay
+python -m hearts.strategies.rubis_v1_6.analysis --opponents win7 --blocks 4 --input temp/v16_a_replay
+```
+
+[对战程序](tournament.py)固定使用第三轮 A。历史目录 `results/break_moon_4/` 只供复核。重新采集需加 `--no-archive` 并指定全新的 `--output`。[分析程序](analysis.py)用 Core 核对牌谱和终局，默认输出到 `data/break_moon_4/`。若本地有完整且版本匹配的 `results/any_heart_4/`，还会比较两轮 V1.6 的分差、射月和首次改垫红桃的决策。日常对局无需历史实验数据。
+
+### 改进 B 的垫牌实验
+
+[留牌实验](experiments/hold_hearts.py)读取上述四组 Win7 固定牌谱，在 ♠Q 结算后分别试验单次改垫、持续垫最小红桃、持续保护最大红桃。仅实验运行时改牌。输出目录须为新路径，试跑可追加 `--case 3-09-WRRR-0`。
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.experiments.hold_hearts --output temp/v16_hold_replay
+```
+
+[复盘结论](../../../Research/Experiments/2026-12-25-rubis-v16.md#2026-12-27-改进-b-先垫小红桃) · [11 局牌谱与改牌对照](../../../Research/Experiments/rubis-v16-hold-hearts.md)
+
+### 大红桃追踪
+
+[统计程序](experiments/trace_high_hearts.py)只读四组 Win7 固定牌谱，按发牌和座位核对换出牌、换完后的手牌和实际出牌。程序需要研究依赖，结果以 JSON 输出到终端，不调用策略。可选参数 `--extra` 后接本地 74 数据的 `processed/games.json` 路径，仅追加汇总统计。
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.experiments.trace_high_hearts
+```
+
+[换牌对照、拦截机会和 11 局大红桃去向](../../../Research/Experiments/rubis-v16-high-hearts.md)
+
+### 改进 A 的独立牌序复核
+
+[新牌序对战](experiments/win7_fresh.py)使用种子 20261227。先检查与第三轮对战的策略快照和发牌是否可比，再用新牌序、换牌和出牌随机流跑四组 Win7 对局。需要本地第三轮牌谱作去重检查。命令行加 `--pilot` 和新目录名只试跑两局，加 `--audit` 只复核已完成的对局。对战写入 `results/win7_20261227/`，汇总写入 `data/win7_20261227/`。
+
+```powershell
+python -m hearts.strategies.rubis_v1_6.experiments.win7_fresh --audit
+python -m hearts.strategies.rubis_v1_6.experiments.moon_windows
+python -m hearts.strategies.rubis_v1_6.experiments.moon_windows --check-holds temp/v16_fresh_holds
+```
+
+[局面检查](experiments/moon_windows.py)默认只读新牌谱并输出 JSON，`--original` 改读第三轮。指定 `--check-holds` 时，对 ♠Q 结算后仍有防守决策、且无法由余牌直接证明必败的射月局单独续打。请将续打结果存到独立目录。[对局结果和局面分析](../../../Research/Experiments/rubis-v16-win7-fresh.md)
+
+另有两种独立运行的续打检查，均直接输出 JSON。`--ace-checks` 对所有符合条件的末家垫 ♥A 局面分别试垫最小和次大红桃，支持 `--original`。`--spot-checks` 只复核新批中主动接分和保留 ♠K 的两个局面。

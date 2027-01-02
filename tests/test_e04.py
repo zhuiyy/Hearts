@@ -3,8 +3,8 @@ from itertools import product
 
 import numpy as np
 
-from hearts.strategies.rubis_v2.e04 import profiles, relative_payoff
-from hearts.strategies.rubis_v2.e04_analysis import EmpiricalGame, evolve, solve_symmetric
+from hearts.evaluation.experiments.e04.collect import profiles, relative_payoff
+from hearts.evaluation.experiments.e04.analysis import EmpiricalGame, evolve, solve_symmetric
 
 
 class E04Test(unittest.TestCase):

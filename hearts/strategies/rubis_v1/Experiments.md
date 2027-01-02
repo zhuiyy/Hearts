@@ -1,10 +1,10 @@
-# Rule-based Strategy 实验记录
+# Rubis V1 的两项实验
 
-本文记录 Rule-based Strategy 的实验计划、实施过程、数据来源、配置、结果和后续讨论。策略设计及研究背景见 [Design.md](Design.md)。
+[模块入口](README.md) · [决策公式](V1.md) · [设计演变](Design.md) · [实验索引](../../../Research/Experiments/README.md)
 
-## E01. Random 对局中的基础统计与条件风险估计
+E01 用随机对局建立风险表，E02 用十手牌检查评分怎样改变换牌。运行策略直接读取两张随仓库提供的表。原始出牌记录和中间统计只在本地保存。
 
-**当前状态：** 已完成 1,000,000 次独立 Deal 的第一轮实验，包含 52,000,000 条带完整 CardLocation 的出牌记录。红心数量直接使用整墩总数。
+## E01 随机对局中的条件风险
 
 ### 1. 研究目标与范围
 
@@ -63,46 +63,11 @@ Random 提供的是随机后续合法行动及其牌局分布下的基准估计�
 
 第一轮采用 `Card`、`Card × Trick Number` 及 `Card × Trick Number × Rule Priors` 的粗粒度统计视图。保留完整 52 维向量便于按任意坐标条件查询经验估计，所有分组均提供样本数量。更细的出牌位置及其他行为条件留待后续实验。
 
-### 4. 第一轮保留和后续研究的统计量（更新后的讨论结论）
+### 4. 样本与检查点
 
-用户确认 Random 的首引习惯、选择在哪一墩出某张牌以及处理猪的实际时机等行为分布无法充分代表较成熟的策略。第一轮聚焦三项核心条件估计、安全赢墩的联合分布，以及由同批数据直接得到的 SQ 捕获统计。
+2026-12-21 使用标准规则、种子 42 和四个独立的 Random 实例。每副牌独立发牌，换牌方向按左、右、对家、不换循环。[采集程序](e01.py)记录动作前的 52 维记牌向量、实际出牌、规则先验、赢家和罚分。[统计程序](e01_report.py)汇总逐牌、逐墩及条件估计。
 
-| 指标 | E01 处理方式 |
-| --- | --- |
-| 安全赢墩概率 | 保留，直接从红心张数与 SQ 是否出现的联合分布计算 |
-| 哪些牌捕获 SQ | 保留为辅助统计，按实际赢墩牌计数，可从三项核心指标的相同数据导出，并区分黑桃墩与其他花色墩 |
-| 各花色首引次数及时间 | 在 Rule-based 对局中研究 |
-| 每张牌的出牌时间、首引或垫牌频率 | 在 Rule-based 对局中研究；出牌时间和方式仍可作为 E01 条件变量 |
-| 实际垫牌机会及发生时机 | 在 Rule-based 对局中研究 |
-| SQ 打出的时机及方式 | 在 Rule-based 对局中研究 |
-| 下一墩风险 | 在 Rule-based 对局中研究 |
-| 射月发生率及其影响因素 | 在后续策略对局中研究 |
-
-默认普通规则下，第一个 Trick 的首引牌必定是 C2，其他牌的首墩首引概率为 0。这一事实由规则确定。其余首引分布与策略如何选择领牌有关，留给 Rule-based 阶段。黑桃墩中 SQ 只能由 SQ、SK 或 SA 赢得，其余花色墩中 SQ 可被该墩的胜牌捕获。这些规则关系可以作为 SQ 捕获统计的校验。
-
-### 5. 实验执行及输出方案（已确认）
-
-- 在 `hearts/strategies/rubis_v1/` 下编写实验脚本，复用已有 Core、Random Strategy 及 DealHistory，实现基于当前合法可见信息的 Memory 构建及流式统计。
-- 使用标准 RuleSet、独立可复现的 Deal Seed 与每个玩家的独立策略种子。按规则循环左传、右传、对面和不换牌方向。第一轮使用独立 Deal，以获得更多不同的牌组和出牌轨迹。
-- 先小规模验证统计口径、牌局完整性和指标计算，再逐步增加独立 Deal 数量。候选阶段为 10,000、100,000、1,000,000 次 Deal，实际增加到何种规模根据吞吐量及各条件分组的有效样本数决定。
-- 每个独立 Deal 的四个 Random 实例使用独立策略种子。根据实际出牌前的合法 Observation 构建 Memory，完整保留 52 个有符号整数的条件向量、所出牌、Trick 序号、规则先验及整墩结果标签。每 1,000 次 Deal 保存一个压缩 NumPy 数据块，流式累计联合直方图，避免同时将全部原始样本载入内存。完整牌局可通过实验种子和 Deal 序号再现。
-- 输出可分析的 CSV 统计表和实验配置，提供具体牌、墩序号等核心视图的图表，例如牌 × 墩序号的赢墩概率、条件红心张数、条件吃猪概率热力图，并显示或附带样本数。随着数据增加比较主要估计量及低频条件的覆盖情况。
-- 在本文追加实际运行日期、策略配置、实验次数、耗时、统计口径、结果文件、有效样本量、观察到的规律及待改进问题。
-
-实现文件位于 `memory.py`、`e01.py`、`e01_report.py` 和 `e01_query.py`，依赖 NumPy。项目安装时可以使用 `pip install -e ".[research]"` 安装该实验所需的可选依赖。
-
-```bash
-python -m hearts.strategies.rubis_v1.e01 --deals 10000 --seed 42 --chunk-size 1000 --workers 8 --output hearts/strategies/rubis_v1/results/e01_seed42
-python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/results/e01_seed42 --card SK --known SQ=-3
-```
-
-第二个命令查询以 SK 出牌且当时 SQ 已由玩家 3 打出的样本。也可以使用 `--state` 传入逗号分隔的完整 52 维整数向量进行精确条件查询，或通过多个 `--known` 选项筛选部分坐标。查询输出包含 `plays`、`wins`、全部核心估计量和获胜结果联合直方图。样本次序及牌索引定义见 `Design.md`；`results` 中的生成数据保存在本地工作区。
-
-### 6. 实验结果
-
-#### 6.1 执行记录（2026-12-21）
-
-实验采用标准 RuleSet、四个独立 Random Strategy 和主实验种子 `42`，使用 8 个工作进程，每个数据块包含 1,000 次独立 Deal。将换牌方向按照左、右、对面、不换循环。同一 Deal 的种子与四个策略种子通过 `Random(f"E01:{master_seed}:{deal_number}")` 生成，使任意 Deal 可独立复现。
+检查点共用同一批牌的前缀。采集器会重写所选目录的 `manifest.json`，小样本试跑应使用独立输出目录。
 
 | 检查点 | Deal 数量 | Trick 数量 | 出牌记录数量 | 已覆盖条件分组 |
 | --- | ---: | ---: | ---: | ---: |
@@ -110,11 +75,9 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 | 扩大样本 | 100,000 | 1,300,000 | 5,200,000 | 4,642 |
 | 正式样本 | 1,000,000 | 13,000,000 | 52,000,000 | 4,836 |
 
-正式阶段在已有 100,000 次 Deal 的基础上追加 900,000 次 Deal，收集耗时约 246 秒。共保存 1,000 个压缩数据块，原始数据约 626 MB（十进制）。完整 52 维向量和原始结果标签均已保存。
+每副核实 52 张牌、13 个赢墩者、13 张红桃及一张 ♠Q 的归属。随机策略下的选择频率无法直接说明 Rubis 怎样领牌或垫牌。后续[对局统计](../../evaluation/experiments/E03.md)和[同牌比较](../../evaluation/experiments/E05.md)分别研究了这两类问题。
 
-每个数据块均校验了 52 张牌的出牌次数、每轮 13 个墩胜者、每轮 13 张红心和一张 SQ 被捕获，以及规则可确定的赢墩与 SQ 是否出现的事件。新增测试验证了确定牌位与真实牌局一致、记录操作保持 Random 的决策复现，以及查询工具和报告的数据口径。自动化测试共 26 项通过。
-
-#### 6.2 正式样本的基础结果
+### 5. 百万副的基础结果
 
 在 52,000,000 次出牌中，27,595,105 次能够从规则与可见信息确定无法赢墩，9,385,795 次确定赢墩，15,019,100 次属于需要估计的赢墩情形。所有确定性先验均与实际结果一致。
 
@@ -137,7 +100,7 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 
 所有未知条件估计仍然对应 Random 的换牌与后续出牌分布。表格中的边际结果可以用于发现规律和建立首版规则，实际 Rule-based 采用何种出牌时机以及换牌效果仍要在之后的策略对局中验证。
 
-#### 6.3 稳定性
+### 6. 估计稳定性
 
 对 52 张牌的边际估计进行检查点比较。条件均值和概率只比较两个检查点都存在赢墩样本的牌（51 张）。
 
@@ -151,25 +114,7 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 
 边际估计随样本增加更加稳定。条件先验的完整组合仍存在低样本或结构性不可发生的分组，因此输出必须同时使用样本计数判断估计可靠性。CSV 还提供经验概率的 Wilson 95% 区间及红心条件均值的标准误。
 
-#### 6.4 成果与文件
-
-实验目录为 `hearts/strategies/rubis_v1/results/e01_seed42/`。
-
-| 文件 | 内容 |
-| --- | --- |
-| [正式实验报告](results/e01_seed42/summary_001000000/report.html) | 逐牌结果、牌 × Trick 热力图、收敛比较及捕获 SQ 的胜牌分布 |
-| [逐牌统计](results/e01_seed42/summary_001000000/card_estimates.csv) | 52 张牌的边际概率、条件期望、联合结果计数及置信区间 |
-| [逐牌 × Trick 统计](results/e01_seed42/summary_001000000/card_trick_estimates.csv) | 按牌与墩序号条件汇总 |
-| [规则先验条件统计](results/e01_seed42/summary_001000000/conditional_estimates.csv) | 按牌、墩序号、赢墩规则先验和吃猪规则先验汇总 |
-| [SQ 捕获分布](results/e01_seed42/summary_001000000/pig_captures.csv) | 52 张牌分别捕获 SQ 的次数与比例 |
-| [估计稳定性](results/e01_seed42/summary_001000000/convergence.csv) | 三个阶段检查点逐牌估计变化 |
-| [条件直方图](results/e01_seed42/summary_001000000/conditional_histograms.npz) | 统计矩阵的底层整数计数 |
-| [实验清单](results/e01_seed42/manifest.json) 和 [配置](results/e01_seed42/config.json) | 数据块索引、Deal 数量、规则、种子和编码约定 |
-| `data/*.npz` | 完整原始样本，每行包含出牌索引、52 维 `X`、Trick 序号、两个规则先验及整墩的赢墩、红心数量、SQ 标签 |
-
-正式报告展示高维输入的低维聚合视图。若要使用精确 52 维向量估计条件概率，或指定其中若干位置，使用 `e01_query.py` 对存储的原始样本筛选并计算。其结果保留实际样本数量，在没有有效样本时返回未定义的对应指标。当前实验未拟合高维概率模型，后续可以根据具体规则和有效条件选择统计估计方法。
-
-#### 6.5 完整 52 维条件的实际重复率
+### 7. 完整 52 维条件的实际重复率
 
 补充分析使用 `e01_multiplicity.py` 读取全部 52,000,000 条原始记录，将 `CardLocation` 无损编码为 26 字节，按完整向量精确排序，并另外统计 `(CardLocation, Card)` 的联合条件。每个出牌序号的 `CardLocation` 负值数量彼此不同，因此可按 52 个出牌序号独立统计并合并。分析耗时约 29.5 秒。
 
@@ -188,9 +133,7 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 
 后续的 Rule-based 设计可用完整 Memory 进行确定性规则推理，并由它提取具有实际游戏含义的较低维度特征，查询相应的经验统计。保留完整的矢量数据，便于进一步研究哪些条件能有效地改善风险估计。
 
-结果文件包括 [精确状态重复率](results/e01_seed42/summary_001000000/location_multiplicity.json)、[样本频数分布](results/e01_seed42/summary_001000000/location_multiplicity.csv) 和 [按出牌序号的状态统计](results/e01_seed42/summary_001000000/location_multiplicity_by_ordinal.csv)。
-
-#### 6.6 完整状态覆盖率与统计稳定性的独立检查
+### 8. 状态覆盖率与统计稳定性
 
 用户提出完整向量均不重复是否意味着当前实验不稳定，以及是否需要继续扩大 Random 样本规模。两种性质需要分别衡量。完整向量重复率反映相同高维状态的样本覆盖，统计稳定性则可以通过相同低维条件下的估计在互不重叠的子样本之间的变化衡量。
 
@@ -210,11 +153,9 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 
 上述独立样本比较表明，已有逐牌及样本支持充分的粗粒度统计对同一个 Random 对局分布具有较好的稳定性。真实策略改变后仍需重新研究这些估计的适用性。当前适合使用已有数据开展第一轮 Rule-based 设计，优先使用明确的规则先验与具有足够样本的特征分组。若后续需要解决特定低频条件，可以根据实际需求针对性增加样本，而完整 52 维向量仍作为信息表示与特征提取来源。
 
-独立子样本比较结果见 [概要统计](results/e01_seed42/summary_001000000/split_stability.csv) 和 [逐牌比较](results/e01_seed42/summary_001000000/split_stability_by_card.csv)。
-
 逐牌稳定性比较是在该牌的所有可见状态上取边际统计。例如两个各 500,000 Deal 的子样本中，CA 的赢墩概率分别为 83.2766% 和 83.2790%。不同低维条件仍然可以通过提取 Memory 特征得到有效的经验样本。例如在第 6 墩打出 SK 且赢墩先验不确定时，猪先验为不可能出现的分组含 12,141 个样本，猪先验为确定出现的分组含 1,829 个样本，猪先验未知的分组含 11,853 个样本。三个分组的赢墩条件吃猪概率分别为 0、1 和约 0.3294。完整向量不重复，因此不能将精确向量直接作为频率查询的主要键。初版规则策略需要利用 Memory 的确定性信息及其派生条件进行分组估计。
 
-#### 6.7 使用已知牌位作为条件的样本支持检验
+### 9. 已知牌位的样本支持
 
 在 Playing Strategy 讨论中，用户进一步提出可将当前 52 维 Memory 中的 0 作为未知通配位置，只要求其他已知位置匹配，以尝试增加条件统计的样本量。
 
@@ -226,32 +167,27 @@ python -m hearts.strategies.rubis_v1.e01_query hearts/strategies/rubis_v1/result
 
 15 个案例的三种匹配数量均为 1（只包含原始案例自身）。各个 X 有 13 至 50 个非零的已知坐标。完整已知条件的约束很强，即使允许当前 X 中的未知位置自由变化，100 万 Deal 的历史样本也难以为这类具体状态提供重复样本。这是对 15 个代表性阶段案例的诊断结果。
 
-详见 [memory_condition_support.csv](results/e01_seed42/summary_001000000/memory_condition_support.csv)。真实隐藏信息只用于该离线样本支持检验。在线策略根据合法可见 Memory 形成约束，并可直接条件采样未知手牌来估计当前墩的结果。
+真实隐藏信息只用于离线检验。在线决策只根据本座可见的信息约束牌位，再从符合约束的分配中采样。
 
-## E02. Rubis V1 Passing 方案预览
+## E02 换牌预览
 
-**当前状态：** 已完成 10 组随机手牌的普通避分换牌预览。此处评价的是各换牌组合的启发式综合评分，参与完整对局后的实际策略强度将在 Playing Strategy 完成后评价。
+这组实验检查换牌评分与逐牌排序的差异。整局表现另见 [E03](../../evaluation/experiments/E03.md)。
 
 ### 1. 手牌结构风险表
 
 复用 E01 的全部 52,000,000 条出牌记录，通过每条记录的 `X[C]` 和完整 Deal 的出牌记录重建换牌后的四名玩家手牌。生成普通、梅花和高黑桃手牌结构条件统计表，分别保存红心与猪风险的经验数值。三个条件表与 E01 的边际计数交叉校验。每组最少有效样本数初始设置为 1,000，低样本条件逐级回退至较粗的统计分组。
 
-结果见 [passing_hand_risk.csv](results/e01_seed42/summary_001000000/passing_hand_risk.csv) 和 [风险计数文件](results/e01_seed42/summary_001000000/passing_hand_risk.npz)，实现见 `passing_risk.py`。
+[换牌表](results/e01_seed42/summary_001000000/passing_hand_risk.npz)由 [passing_risk.py](passing_risk.py) 生成。
 
-### 2. 配置与运行方法
+### 2. 取样方法
 
 主种子 `42`，随机选择十个常规换牌 Deal，跳过不换牌方向。每组观察一名玩家的 13 张原始手牌，四个座位依次轮换。仅通过该玩家合法 Observation 评价所有 286 个候选组合。
 
 每个候选共用 512 组假想来牌，每组拥有 64 个满足已知送出牌位和手牌容量的未知牌位分配。使用已经确认的初始权重 (红心 1.0，SQ 13.0，缺色 0.25，防射月 2.0，首墩减免 1.0)，评分函数仅针对普通避分及防射月。
 
-```bash
-python -m hearts.strategies.rubis_v1.passing_risk hearts/strategies/rubis_v1/results/e01_seed42
-python -m hearts.strategies.rubis_v1.passing_demo hearts/strategies/rubis_v1/results/e01_seed42/summary_001000000/passing_hand_risk.npz --output hearts/strategies/rubis_v1/results/v1_passing_demo --count 10 --seed 42 --incoming-samples 512 --allocations 64
-```
-
 ### 3. 实际案例（2026-12-22）
 
-十组案例共评价 2,860 个候选组合，耗时约 36 秒。
+[换牌预览](passing_demo.py)共评价 2,860 个候选组合。
 
 | Case | 原始手牌 | V1 换出 |
 | --- | --- | --- |
@@ -268,23 +204,11 @@ python -m hearts.strategies.rubis_v1.passing_demo hearts/strategies/rubis_v1/res
 
 Case 2 选择送出 C2 并保留 CA，显示首墩机会进入了评分。Case 4 持有四张低于 SQ 的黑桃，仍然选择送出 SQ。E01的 Random 条件统计中，自己同时持有 4 张低黑桃时，SQ 的经验被自己捕获概率约为 38.16%，低于没有低黑桃的 64.70%，但仍有较大风险。后续精心处理小黑桃和 SQ 的 Playing Strategy 可能改变这一估计，值得与用户的实战经验一起检验。
 
-详细报告包含每组手牌、最优的三个候选及各项独立评分，并与纯逐牌风险的换牌方案对比。
-
-- [十组案例预览](results/v1_passing_demo/report.md)
-- [全部 2,860 个候选评分](results/v1_passing_demo/candidates.csv)
-- [案例数据](results/v1_passing_demo/cases.csv) 与 [可复现运行配置](results/v1_passing_demo/config.json)
-
-## V1 Playing 固定风险表生成与运行验证
+## 出牌风险表与对局验证
 
 查表实例见[从一张 ♥4 看 256 组分牌如何使用 E01 统计](../../../Research/Questions/rubis-v1-e01-lookup.md)。
 
-按照最终确认的固定 Reduction，复用 E01 的全部 1,000,000 个 Deal。每次实际出牌后的保留牌按未来实际出牌结果标注，得到 312,000,000 个统计观测。生成命令为
-
-```bash
-python -m hearts.strategies.rubis_v1.playing_risk hearts/strategies/rubis_v1/results/e01_seed42
-```
-
-本次生成耗时约 168 秒，NPZ 文件约 8.29 MiB。确定性零风险首先排除，剩余可行情形分别进入红心与猪条件表。
+[出牌表](results/e01_seed42/summary_001000000/playing_hand_risk.npz)按每次出手后的剩牌建表，用每张保留牌将来实际捕获的分牌作标签。百万副共 312,000,000 个观测。[制表程序](playing_risk.py)先排除确定零风险的情形，再分别统计红桃与 ♠Q。
 
 | 层级 | 红心条件数 | 红心条件支持数 ≥1000 | SQ 条件数 | SQ 条件支持数 ≥1000 |
 | --- | ---: | ---: | ---: | ---: |
@@ -296,8 +220,6 @@ python -m hearts.strategies.rubis_v1.playing_risk hearts/strategies/rubis_v1/res
 
 红心风险表包含 310,831,599 个可行观测，SQ 风险表包含 161,752,441 个可行观测。各层观测数、标签和一致。由于第 t 墩实际出牌的标签恰好在该玩家此前 t-1 次出牌后的剩余手牌中出现，对 E01 原有逐墩统计按 t-1 加权进行独立核对，红心标签总和 109,585,563、SQ 标签总和 5,687,581 与新表一致。
 
-产物为 [风险表 NPZ](results/e01_seed42/summary_001000000/playing_hand_risk.npz) 和 [分层计数 JSON](results/e01_seed42/summary_001000000/playing_hand_risk.json)。
-
 ### 端到端验证
 
 在标准规则和种子 42 下使用默认参数运行以下集成检查。
@@ -308,4 +230,4 @@ python -m hearts.strategies.rubis_v1.playing_risk hearts/strategies/rubis_v1/res
 | 4 个 V1，1 个 Fixed Deal | 3、0、4、19 分 |
 | 1 个 V1 + 3 个 Random，1 场 First-to-100 Game | 最终分数 6、20、102、54，V1 第一 |
 
-以上为功能验证用的小样本运行结果，后续进行真人对局和正式策略比较时再评估 V1 的实际强度。测试套件包含条件分配、当前墩风险逐项与合法回复穷举结果一致、轨迹展开与零风险标签检查，共 32 项测试通过。
+小样本运行仅验证引擎与策略能否配合。更换对手后的表现见 [V1 与 Win7 的对照](../../../Research/Questions/win7-vs-rubis-v1.md)。

@@ -1,99 +1,94 @@
-"""Try for one heart, then avoid further points with Rubis V1."""
+"""Anti-Moon Rubis based on Rubis V1.6."""
 
 from dataclasses import dataclass
+from math import isfinite
 from random import Random
 
 import numpy as np
 
-from hearts.core.card import Card, Suit
 from hearts.core.observation import DealPhase, PrivateObservation
 from hearts.core.rules import RuleSet
-from hearts.strategies.rubis_v1.API import RubisV1
-from hearts.strategies.rubis_v1.memory import CARD_INDEX, DealMemory
-from hearts.strategies.rubis_v1.passing_risk import QUEEN_INDEX
-from hearts.strategies.rubis_v1.playing import PlayingV1, PlayScore, TrickRisk, current_trick_risks
-from hearts.strategies.rubis_v1.sampling import sample_allocations
-
-
-def has_points(observation: PrivateObservation) -> bool:
-    scoring = observation.public.ruleset.scoring
-    return any(
-        trick.winner == observation.seat and any(scoring.points(play.card) for play in trick.plays)
-        for trick in observation.public.tricks
-    )
-
-
-def heart_probability(observation: PrivateObservation, card: Card, owners: np.ndarray,
-                      own: TrickRisk) -> float:
-    """P(win and capture at least one heart), with V1's legal uniform replies."""
-    plays = observation.public.tricks[-1].plays
-    if own.win_probability == 0:
-        return 0.0
-    if card.suit == Suit.HEARTS or any(play.card.suit == Suit.HEARTS for play in plays):
-        return own.win_probability
-    if len(plays) >= 2:
-        # At most one reply remains, so the heart count is a Bernoulli variable.
-        return own.hearts
-
-    # We lead the trick so far, and there are no hearts on the table. Subtract
-    # P(win without a heart), multiplying within each allocation before averaging.
-    cards = np.arange(52)
-    candidate = CARD_INDEX[card]
-    same_suit = cards // 13 == candidate // 13
-    nonheart = cards // 13 != 2
-    safe = nonheart & (cards != QUEEN_INDEX)
-    below = ~same_suit | (cards < candidate)
-    win_without = np.ones(len(owners))
-    for offset in range(1, 4 - len(plays)):
-        hand = owners == (observation.seat + offset) % 4
-        following = hand & same_suit
-        legal = np.where(following.any(axis=1, keepdims=True), following, hand)
-        if len(observation.public.tricks) == 1:
-            legal = np.where((legal & safe).any(axis=1, keepdims=True), legal & safe, legal)
-        win_without *= (legal & below & nonheart).sum(axis=1) / legal.sum(axis=1)
-    return max(0.0, own.win_probability - float(win_without.mean()))
+from ..rubis_v1.memory import CARD_INDEX, DealMemory
+from ..rubis_v1.playing import PlayScore, TrickRisk
+from ..rubis_v1.sampling import sample_allocations
+from ..rubis_v1_5.playing import PlayingV15, finish_trick, world
+from ..rubis_v1_6.API import DefenceScore, RubisV16, _keep_high_heart, _point_state
 
 
 @dataclass(frozen=True, slots=True)
-class AntiMoonScore(PlayScore):
-    heart_probability: float
+class AntiMoonScore(DefenceScore):
+    bonus: float
 
     @property
     def loss(self) -> float:
-        # Drop the constant 1 in E[|H - 1|] = E[H] + 1 - 2 P(H >= 1).
-        return self.current_risk + self.remaining_risk - 2 * self.heart_probability
+        return self.current_risk + self.remaining_risk - self.bonus * self.break_probability
 
 
-class AntiMoonPlaying(PlayingV1):
-    def evaluate(self, observation: PrivateObservation, memory: DealMemory, rng: Random) -> tuple[PlayScore, ...]:
-        if has_points(observation):
+def _point_risks(obs, card, worlds, collector):
+    totals = np.zeros((4, 3))
+    own = breaks = 0
+    for scenario in worlds:
+        winner, hearts, queen = finish_trick(obs, card, scenario)
+        totals[winner] += (1, hearts, queen)
+        own += winner == obs.seat and hearts > 0
+        # A queen and hearts in the same trick still break the moon only once.
+        breaks += winner != collector and (hearts > 0 or queen > 0)
+    risks = tuple(TrickRisk(*map(float, row)) for row in totals / len(worlds))
+    return risks, own / len(worlds), breaks / len(worlds)
+
+
+class AntiMoonPlaying(PlayingV15):
+    def __init__(self, risk, samples: int, rollouts: int, bonus: float) -> None:
+        super().__init__(risk, samples, rollouts)
+        self.bonus = bonus
+
+    def evaluate(
+        self, observation: PrivateObservation, memory: DealMemory, rng: Random
+    ) -> tuple[PlayScore, ...]:
+        takers, queen, hearts = _point_state(observation)
+        if observation.seat in takers or len(takers) > 1 or (queen and hearts == 13):
             return super().evaluate(observation, memory, rng)
+        if takers:
+            scores = self._defend(observation, memory, rng, next(iter(takers)))
+        else:
+            scores = super().evaluate(observation, memory, rng)
+        return _keep_high_heart(observation, scores, early_ak=False)
 
-        public = observation.public
-        if public.phase != DealPhase.PLAYING or public.current_seat != observation.seat:
-            raise ValueError("Anti-Moon requires the current player's playing observation")
-        standard = RuleSet()
-        if public.ruleset.play != standard.play or public.ruleset.scoring != standard.scoring:
-            raise ValueError("Anti-Moon requires standard Hearts play and scoring rules")
-        memory.update(observation)
-        seat = observation.seat
-        owners = sample_allocations(memory, seat, self.samples, rng)
+    def _defend(self, obs, memory, rng, collector):
+        public = obs.public
+        if public.phase != DealPhase.PLAYING or public.current_seat != obs.seat:
+            raise ValueError("expected the acting player's observation")
+        if public.ruleset.play != RuleSet().play or public.ruleset.scoring != RuleSet().scoring:
+            raise ValueError("Anti-Moon requires standard play and scoring")
+        memory.update(obs)
+        owners = sample_allocations(memory, obs.seat, self.samples, rng)
+        if len(public.tricks[-1].plays) == 3:
+            worlds = [((), (), ())]
+        else:
+            worlds = [world(obs, row, rng) for row in owners[:self.rollouts]]
         scores = []
-        for card in sorted(observation.legal_cards, key=CARD_INDEX.__getitem__):
-            trick = current_trick_risks(observation, card, owners)
-            probability = heart_probability(observation, card, owners, trick[seat])
+        for card in sorted(obs.legal_cards, key=CARD_INDEX.__getitem__):
+            risks, own, split = _point_risks(obs, card, worlds, collector)
             remaining = owners.copy()
             remaining[:, CARD_INDEX[card]] = -1
-            hearts, pigs = self.risk.estimate(remaining, seat)
-            scores.append(AntiMoonScore(card, trick, seat, float(hearts.mean()), float(pigs.mean()), probability))
+            h, q = self.risk.estimate(remaining, obs.seat)
+            scores.append(AntiMoonScore(
+                card, risks, obs.seat, float(h.mean()), float(q.mean()), own, self.bonus,
+                break_probability=split,
+            ))
         return tuple(sorted(scores, key=lambda score: score.loss))
 
 
-class AntiMoonRubis(RubisV1):
-    def __init__(self, seed: int | None = None, **parameters) -> None:
-        super().__init__(seed, **parameters)
-        self.playing = AntiMoonPlaying(self.playing.risk, self.playing.samples)
+class AntiMoonRubis(RubisV16):
+    def __init__(
+        self, seed: int | None = None, bonus: float = 13, **kwargs
+    ) -> None:
+        if not isfinite(bonus) or bonus < 0:
+            raise ValueError("bonus must be finite and nonnegative")
+        super().__init__(seed=seed, **kwargs)
+        p = self.playing
+        self.playing = AntiMoonPlaying(p.risk, p.samples, p.rollouts, bonus)
 
 
 def create_strategy(seed: int | None = None, **parameters) -> AntiMoonRubis:
-    return AntiMoonRubis(seed, **parameters)
+    return AntiMoonRubis(seed=seed, **parameters)
