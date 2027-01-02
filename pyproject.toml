@@ -18,6 +18,8 @@ include = ["hearts*"]
 
 [tool.setuptools.package-data]
 "hearts.core" = ["rulesets/*.json"]
+"hearts.strategies.retard" = ["search.cpp", "frozen/terminal.npz", "frozen/provenance.json"]
+"hearts.strategies.retard_v1_1" = ["frozen/style.json"]
 "hearts.strategies.learner" = ["weights.npz", "LICENSE"]
 "hearts.strategies.rubis_v1" = ["results/e01_seed42/summary_001000000/*_hand_risk.npz"]
 "hearts.strategies.rubis_v1_5" = ["frozen/*.npz", "frozen/provenance.json"]
