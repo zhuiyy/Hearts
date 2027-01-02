@@ -18,6 +18,7 @@ include = ["hearts*"]
 
 [tool.setuptools.package-data]
 "hearts.core" = ["rulesets/*.json"]
+"hearts.strategies.learner" = ["weights.npz"]
 "hearts.strategies.rubis_v1" = ["results/e01_seed42/summary_001000000/*_hand_risk.npz"]
 "hearts.strategies.rubis_v1_5" = ["frozen/*.npz", "frozen/provenance.json"]
 "hearts.web" = ["frontend/*.html", "frontend/*.css", "frontend/*.js", "frontend/package.json"]

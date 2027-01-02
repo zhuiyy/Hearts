@@ -4,7 +4,7 @@
 
 ## 快速开始
 
-需要 Python 3.11 或更新版本。Core、Random、Win7 和 Human 仅使用 Python 标准库。Rubis 系列及其衍生策略需要 NumPy。完整测试还包括 E03、E04 的研究代码，需要 NumPy 和 SciPy。请在仓库根目录安装研究依赖后再运行完整测试。
+需要 Python 3.11 或更新版本。Core、Random、Win7 和 Human 仅使用 Python 标准库。老衲、Rubis 系列及其衍生策略需要 NumPy。完整测试还包括 E03、E04 的研究代码，需要 NumPy 和 SciPy。请在仓库根目录安装研究依赖后再运行完整测试。
 
 ```bash
 python -m pip install -e ".[research]"
@@ -72,6 +72,7 @@ Trick 1/13 | Leader: Seat 3
 | --- | --- | --- |
 | [`random`](../hearts/strategies/random/Design.md) | 均匀抽三张 | 在合法牌里均匀选一张 |
 | [`win7`](../hearts/strategies/win7/Design.md) | 按牌面规则选牌 | 确定性避分，一家对手独得分牌时可保留大牌 |
+| [`learner`（老衲）](../hearts/strategies/learner/README.md) | 比较全部 286 种三张牌的组合 | 根据手牌、出牌记录与比分，在普通出牌、尝试射月和阻止对手射月之间选择 |
 | [`rubis_v1`](../hearts/strategies/rubis_v1/V1.md#一手牌怎么算) | 看风险、缺色、控制力和首墩减免 | 最小化本墩罚分与剩牌风险之和 |
 | [`rubis_v1_5`](../hearts/strategies/rubis_v1_5/README.md) | 冻结 V1 自博弈估值 | 用冻结 V1 模拟本墩后手 |
 | [`rubis_v1_6`](../hearts/strategies/rubis_v1_6/README.md) | 沿用 V1.5 | 缺门先按 B2 保牌，实际垫出的红桃参与比较。♠Q 未出现时奖励分散红桃 0.5，上桌时为 0，结算后优先确定破月，否则按破月概率奖励 4。本座持猪或已得分、分牌已分摊时按 V1.5 避分 |
